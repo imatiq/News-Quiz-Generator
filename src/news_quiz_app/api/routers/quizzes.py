@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 from news_quiz_app.api.deps import db_session
 from news_quiz_app.api.schemas import QuizCreate
-from news_quiz_app.controllers.quizz_attempts import get_questions
+from news_quiz_app.api.controllers.quizz_attempts import get_questions
 from news_quiz_app.storage.save_quizzes import save_quiz_options, save_quizzes
 
 router = APIRouter(prefix="/api", tags=["quizzes"])

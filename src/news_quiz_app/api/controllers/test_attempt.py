@@ -1,4 +1,4 @@
-from news_quiz_app.controllers.quizz_attempts import (
+from news_quiz_app.api.controllers.quizz_attempts import (
     get_connection, get_questions, attempt_quiz,
 )
 

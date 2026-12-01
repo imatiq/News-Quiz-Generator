@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 
 from news_quiz_app.api.deps import db_session
-from news_quiz_app.controllers.progress import user_progress
+from news_quiz_app.api.controllers.progress import user_progress
 
 router = APIRouter(prefix="/api/users", tags=["progress"])
 

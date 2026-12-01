@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException
 
 from news_quiz_app.api.deps import db_session
 from news_quiz_app.api.schemas import UserCreate
-from news_quiz_app.controllers.user_controller import add_user, delete_user, user_by_id
+from news_quiz_app.api.controllers.user_controller import add_user, delete_user, user_by_id
 
 router = APIRouter(prefix="/api/users", tags=["users"])
 

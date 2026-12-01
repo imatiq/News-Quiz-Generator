@@ -30,8 +30,8 @@ from fastapi import APIRouter, HTTPException
 
 from news_quiz_app.api.deps import db_session
 from news_quiz_app.api.schemas import Submission
-from news_quiz_app.controllers.progress import user_progress
-from news_quiz_app.controllers.quizz_attempts import attempt_quiz
+from news_quiz_app.api.controllers.progress import user_progress
+from news_quiz_app.api.controllers.quizz_attempts import attempt_quiz
 
 router = APIRouter(prefix="/api", tags=["attempts"])
 
