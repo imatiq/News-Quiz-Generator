@@ -1,33 +1,44 @@
+"""News quiz pipeline: scrape -> filter -> classify (Ollama) -> quiz (Gemini) -> save.
+
+Run from the project root:
+    .venv/bin/python src/news_quiz_app/main.py
+"""
 import hashlib
 import json
-import os
 import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 from news_quiz_app.classifier.paragraph_classifier import paragraphClassifier
 from news_quiz_app.generator.quiz_generator import AllModelsExhausted, quizGenerator
-from news_quiz_app.scrapers.express_tribune import TribuneScraper
 from news_quiz_app.scrapers.scrape_news import NewsRunner
+from news_quiz_app.scrapers.tribune_latest import TribuneLatestNewsScrapper
+from news_quiz_app.storage.save_quizzes import store_quiz
 from news_quiz_app.utils import log
 
-QUIZ_FILE = "data/quizzes.jsonl"
-REJECTED_FILE = "data/rejected_hashes.txt"   # paragraphs the classifier called irrelevant
+# ---------------- settings ----------------
 INTERVAL_MINUTES = 60
 
-# ---- speed settings (tune these) ----
-CLASSIFY_WORKERS = 3             # parallel Ollama calls (also set OLLAMA_NUM_PARALLEL=3)
-MAX_QUIZZES_PER_ARTICLE = 4      # cap Gemini calls per article
-MIN_FACT_SCORE = 2               # pre-filter strictness (0 = off)
-GEMINI_MIN_INTERVAL = 4.0        # seconds between Gemini calls (15 RPM -> 4.0)
+CLASSIFY_WORKERS = 2           # parallel Ollama calls (also set OLLAMA_NUM_PARALLEL=3)
+MAX_QUIZZES_PER_ARTICLE = 4    # cap Gemini calls per article
+MIN_FACT_SCORE = 2             # pre-filter strictness (0 = off)
+GEMINI_MIN_INTERVAL = 4.0      # seconds between Gemini calls (15 RPM -> 4.0)
 
-# Create heavy objects once and reuse them on every run
+PROJECT_ROOT = Path(__file__).resolve().parents[2]   # src/news_quiz_app/main.py -> project root
+ACTIVE_URLS = PROJECT_ROOT / "config" / "active_urls.txt"
+QUIZ_FILE = PROJECT_ROOT / "data" / "quizzes.jsonl"
+REJECTED_FILE = PROJECT_ROOT / "data" / "rejected_hashes.txt"   # paragraphs called irrelevant
+
+QUIZ_FILE.parent.mkdir(parents=True, exist_ok=True)
+
+# Heavy objects: created once, reused on every run
 clf = paragraphClassifier()
 qg = quizGenerator()
 runner = NewsRunner(
-    scrapers={"tribune.com.pk": TribuneScraper},   # domain -> scraper class
-    active_urls_file="config/active_urls.txt",
+    scrapers={"tribune.com.pk": TribuneLatestNewsScrapper},   # domain -> scraper class
+    active_urls_file=ACTIVE_URLS,
 )
 
 
@@ -37,9 +48,9 @@ def paragraph_hash(paragraph: str) -> str:
 
 
 def load_seen() -> set:
-    # (source_url, paragraph_hash) of quizzes already saved
+    """(source_url, paragraph_hash) of quizzes already saved in the JSONL file."""
     seen = set()
-    if os.path.exists(QUIZ_FILE):
+    if QUIZ_FILE.exists():
         with open(QUIZ_FILE, encoding="utf-8") as f:
             for line in f:
                 try:
@@ -52,7 +63,7 @@ def load_seen() -> set:
 
 
 def load_rejected() -> set:
-    if not os.path.exists(REJECTED_FILE):
+    if not REJECTED_FILE.exists():
         return set()
     with open(REJECTED_FILE, encoding="utf-8") as f:
         return {line.strip() for line in f if line.strip()}
@@ -63,7 +74,7 @@ REJECTED = load_rejected()
 _reject_lock = threading.Lock()
 
 
-def mark_rejected(h: str):
+def mark_rejected(h: str) -> None:
     with _reject_lock:
         if h in REJECTED:
             return
@@ -72,8 +83,8 @@ def mark_rejected(h: str):
             f.write(h + "\n")
 
 
-def save_quiz(quiz: dict):
-    # Append one quiz per line (JSON Lines)
+def save_quiz_jsonl(quiz: dict) -> None:
+    """Append one quiz per line (JSON Lines backup)."""
     with open(QUIZ_FILE, "a", encoding="utf-8") as f:
         f.write(json.dumps(quiz, ensure_ascii=False) + "\n")
 
@@ -89,7 +100,7 @@ FACT_WORDS = re.compile(
 
 
 def fact_score(paragraph: str) -> int:
-    # Rough "how factual is this paragraph" score
+    """Rough 'how factual is this paragraph' score."""
     score = 0
     if re.search(r"\d", paragraph):
         score += 1
@@ -102,7 +113,7 @@ def fact_score(paragraph: str) -> int:
 
 
 def is_junk(paragraph: str) -> bool:
-    # Skip headlines, "Read:" links, tweet embeds and mostly non-English text
+    """Skip headlines, 'Read:' links, tweet embeds and mostly non-English text."""
     if len(paragraph.split()) < 10:
         return True
     if paragraph.lower().startswith("read:") or "pic.twitter.com" in paragraph:
@@ -113,12 +124,13 @@ def is_junk(paragraph: str) -> bool:
 
 # ---------------- Gemini rate limiter ----------------
 class RateLimiter:
-    # Sleeps only as long as needed, instead of a fixed time.sleep(2)
+    """Sleeps only as long as needed between calls."""
+
     def __init__(self, min_interval: float):
         self.min_interval = min_interval
         self._last = 0.0
 
-    def wait(self):
+    def wait(self) -> None:
         gap = time.monotonic() - self._last
         if gap < self.min_interval:
             time.sleep(self.min_interval - gap)
@@ -130,7 +142,7 @@ gemini_limiter = RateLimiter(GEMINI_MIN_INTERVAL)
 
 # ---------------- pipeline ----------------
 def classify_one(item: tuple):
-    # item = (paragraph, hash). Returns (paragraph, hash, result, ok)
+    """item = (paragraph, hash) -> (paragraph, hash, result, ok)"""
     paragraph, h = item
     try:
         return paragraph, h, clf.classify(paragraph), True
@@ -140,6 +152,7 @@ def classify_one(item: tuple):
 
 
 def process_article(article: dict) -> int:
+    """Returns how many quizzes were saved from this article."""
     log(f"📰 Processing: {article['title']}")
     url = article["url"]
 
@@ -186,21 +199,30 @@ def process_article(article: dict) -> int:
             log(f"⚠️ Quiz generation failed: {e}")
             continue
 
-        if quiz:
-            quiz["title"] = article["title"]
-            quiz["date"] = article["date"]
-            quiz["source_url"] = url
-            quiz["paragraph_hash"] = h
-            save_quiz(quiz)
-            SEEN.add((url, h))
-            saved += 1
+        if not quiz:
+            continue
+
+        quiz["title"] = article["title"]
+        quiz["date"] = article["date"]
+        quiz["source_url"] = url
+        quiz["paragraph_hash"] = h
+
+        save_quiz_jsonl(quiz)        # JSONL backup
+        try:
+            store_quiz(quiz)         # MySQL
+            log(f"💾 Saved in DB: {quiz['title']}")
+        except Exception as e:
+            log(f"⚠️ DB save failed: {e}")   # pipeline keeps going
+
+        SEEN.add((url, h))
+        saved += 1
 
     log(f"   ✅ {saved} quizzes | {len(candidates)} classified | {len(relevant)} relevant")
     return saved
 
 
-def job():
-    # One full run: scrape -> classify -> generate -> save -> commit
+def job() -> None:
+    """One full run: scrape -> classify -> generate -> save -> commit."""
     try:
         log("🕷️ Starting run...")
         total = runner.run(on_article=process_article)
@@ -212,9 +234,16 @@ def job():
         log(f"❌ Job failed: {e}")
 
 
-if __name__ == "__main__":
+def main() -> None:
     log(f"⏳ Running every {INTERVAL_MINUTES} minute(s)")
-    while True:
-        job()
-        log(f"😴 Next run in {INTERVAL_MINUTES} minute(s)")
-        time.sleep(INTERVAL_MINUTES * 60)
+    try:
+        while True:
+            job()
+            log(f"😴 Next run in {INTERVAL_MINUTES} minute(s)")
+            time.sleep(INTERVAL_MINUTES * 60)
+    except KeyboardInterrupt:
+        log("🛑 Stopped by user")
+
+
+if __name__ == "__main__":
+    main()

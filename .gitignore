@@ -25,3 +25,4 @@ data/*
 rejected_hashes.txt
 last_scraped*
 *.log
+.env

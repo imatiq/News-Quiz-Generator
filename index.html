@@ -3,304 +3,510 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Quiz Viewer</title>
+<title>News Quiz</title>
 <style>
   * { box-sizing: border-box; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    max-width: 800px;
-    margin: 40px auto;
-    padding: 0 20px;
-    background: #f5f5f7;
-    color: #1d1d1f;
-  }
-  h1 { font-size: 1.6rem; margin-bottom: 20px; }
-
-  /* ---- Category selector ---- */
-  .selector {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-bottom: 28px;
-  }
-  .cat-btn {
-    font-family: inherit;
-    font-size: 0.95rem;
-    font-weight: 600;
-    padding: 10px 18px;
-    border-radius: 24px;
-    border: 2px solid #d2d2d7;
-    background: #fff;
-    color: #1d1d1f;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-  .cat-btn:hover { border-color: #0071e3; color: #0071e3; }
-  .cat-btn.active {
-    background: #0071e3;
-    border-color: #0071e3;
-    color: #fff;
-  }
-
-  /* ---- Cards ---- */
-  .card {
-    background: #fff;
-    border-radius: 12px;
-    padding: 24px;
-    margin-bottom: 24px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
-  }
-  .category-badge {
-    display: inline-block;
-    background: #0071e3;
-    color: #fff;
-    font-size: 0.75rem;
-    padding: 4px 10px;
-    border-radius: 20px;
-    margin-bottom: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-  .title { font-size: 1.3rem; font-weight: 700; margin: 8px 0 12px; }
-  .paragraph { line-height: 1.6; color: #424245; margin-bottom: 16px; }
-  .meta { font-size: 0.85rem; color: #86868b; margin-bottom: 16px; }
-  .meta a { color: #0071e3; text-decoration: none; }
-  .meta a:hover { text-decoration: underline; }
-
-  /* ---- Quiz ---- */
-  .quiz {
-    border: 1px solid #e5e5ea;
-    border-radius: 10px;
-    padding: 16px;
-    margin-bottom: 16px;
-  }
-  .quiz .q { font-weight: 600; margin-bottom: 10px; }
-  .quiz .options { display: flex; flex-direction: column; gap: 8px; }
-  .option {
-    text-align: left;
-    background: #f5f5f7;
-    border: 1px solid #e5e5ea;
-    border-radius: 8px;
-    padding: 10px 14px;
-    font-size: 0.95rem;
-    cursor: pointer;
-    transition: background 0.15s, border-color 0.15s;
-    font-family: inherit;
-    color: inherit;
-  }
-  .option:hover:not(:disabled) { background: #e8e8ed; }
-  .option:disabled { cursor: default; opacity: 0.95; }
-  .option.correct { background: #d1f7dc; border-color: #34c759; font-weight: 600; }
-  .option.wrong   { background: #ffd6d6; border-color: #ff3b30; font-weight: 600; }
-
-  .fact {
-    background: #f5f5f7;
-    border-left: 4px solid #0071e3;
-    padding: 12px 16px;
-    border-radius: 6px;
-    margin-top: 12px;
-    font-size: 0.95rem;
-    display: none;
-    animation: fadeIn 0.3s ease;
-  }
-  .fact.show { display: block; }
-
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(-4px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-
-  .feedback { margin-top: 8px; font-weight: 600; font-size: 0.9rem; display: none; }
-  .feedback.show { display: block; }
-  .feedback.correct { color: #34c759; }
-  .feedback.wrong   { color: #ff3b30; }
-
-  .empty, .error { color: #86868b; font-weight: 600; text-align: center; padding: 30px 0; }
-  .error { color: #ff3b30; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; background: #f5f5f7; color: #1d1d1f; }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.6rem; margin: 0; }
+  h2 { font-size: 1.15rem; margin: 0 0 12px; }
+  .card { background: #fff; border-radius: 12px; padding: 22px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  label { display: block; font-size: .85rem; font-weight: 600; margin: 12px 0 4px; }
+  input, select, textarea { width: 100%; font-family: inherit; font-size: .95rem; padding: 10px 12px; border: 1px solid #d2d2d7; border-radius: 8px; background: #fff; color: inherit; }
+  textarea { min-height: 80px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid #0071e3; border-color: transparent; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; } .row > * { flex: 1; min-width: 160px; }
+  .btn { font-family: inherit; font-size: .95rem; font-weight: 600; padding: 10px 20px; border-radius: 24px; border: 2px solid #0071e3; background: #0071e3; color: #fff; cursor: pointer; }
+  .btn:hover:not(:disabled) { background: #0062c4; border-color: #0062c4; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.secondary { background: #fff; color: #0071e3; }
+  .btn.danger { background: #fff; color: #ff3b30; border-color: #ff3b30; }
+  .btn.link { border: none; background: none; color: #0071e3; padding: 0; font-size: .9rem; }
+  .actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  .nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .chips { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .chip { font-family: inherit; font-size: .9rem; font-weight: 600; padding: 8px 16px; border-radius: 24px; border: 2px solid #d2d2d7; background: #fff; color: #1d1d1f; cursor: pointer; }
+  .chip:hover { border-color: #0071e3; color: #0071e3; }
+  .chip.active { background: #0071e3; border-color: #0071e3; color: #fff; }
+  .userbar { font-size: .9rem; color: #86868b; display: flex; gap: 10px; align-items: center; }
+  .progress { height: 6px; background: #e5e5ea; border-radius: 3px; margin-bottom: 8px; overflow: hidden; }
+  .progress > div { height: 100%; background: #0071e3; transition: width .25s; }
+  .counter { font-size: .85rem; color: #86868b; margin-bottom: 12px; }
+  .q { font-size: 1.1rem; font-weight: 700; margin-bottom: 14px; line-height: 1.4; }
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .option { text-align: left; background: #f5f5f7; border: 2px solid #e5e5ea; border-radius: 8px; padding: 12px 14px; font-size: .95rem; cursor: pointer; font-family: inherit; color: inherit; }
+  .option:hover { background: #e8e8ed; }
+  .option.selected { background: #e5f0ff; border-color: #0071e3; font-weight: 600; }
+  .score { font-size: 2.6rem; font-weight: 800; margin: 4px 0; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 14px 0; }
+  .stat { background: #f5f5f7; border-radius: 10px; padding: 12px; text-align: center; }
+  .stat b { display: block; font-size: 1.25rem; } .stat span { font-size: .8rem; color: #86868b; }
+  .detail { border: 1px solid #e5e5ea; border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; background: #fff; }
+  .detail.ok { border-left: 5px solid #34c759; } .detail.fail { border-left: 5px solid #ff3b30; } .detail.skip { border-left: 5px solid #ff9f0a; }
+  .detail .dq { font-weight: 600; margin-bottom: 6px; } .detail .line { font-size: .9rem; color: #424245; margin: 2px 0; }
+  .fact { background: #f5f5f7; border-left: 4px solid #0071e3; padding: 8px 12px; border-radius: 6px; margin-top: 8px; font-size: .9rem; }
+  a { color: #0071e3; text-decoration: none; font-size: .9rem; } a:hover { text-decoration: underline; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  .tbl th, .tbl td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #e5e5ea; vertical-align: top; }
+  .tbl th { color: #86868b; font-weight: 600; font-size: .8rem; }
+  .tbl tr.click { cursor: pointer; } .tbl tr.click:hover { background: #f5f5f7; }
+  .pbar { background: #e5e5ea; border-radius: 4px; height: 8px; min-width: 70px; overflow: hidden; } .pbar > div { height: 100%; background: #34c759; }
+  .error { color: #ff3b30; font-weight: 600; font-size: .9rem; margin-top: 10px; min-height: 1.2em; }
+  .ok-msg { color: #34c759; font-weight: 600; font-size: .9rem; margin-top: 10px; }
+  .muted { color: #86868b; font-size: .85rem; }
+  #status { text-align: center; margin: 24px 0 8px; }
+  .hidden { display: none !important; }
 </style>
 </head>
 <body>
 
-<h1>📰 Quiz Viewer</h1>
+<header>
+  <h1>📰 News Quiz</h1>
+  <div class="userbar hidden" id="userbar"><span id="who"></span><button class="btn link" id="logoutBtn" type="button">Switch user</button></div>
+</header>
 
-<!-- Category selector -->
-<div class="selector" id="selector">
-  <button class="cat-btn" data-cat="International Affairs">🌍 International Affairs</button>
-  <button class="cat-btn" data-cat="Current Affairs">🗞️ Current Affairs</button>
-  <button class="cat-btn" data-cat="Political Affairs">🏛️ Political Affairs</button>
-</div>
+<nav class="nav hidden" id="nav">
+  <button class="chip" data-go="setup" type="button">🎯 Quiz</button>
+  <button class="chip" data-go="progress" type="button">📈 Progress</button>
+  <button class="chip" data-go="facts" type="button">📚 Facts</button>
+  <button class="chip" data-go="add" type="button">➕ Add</button>
+  <button class="chip" data-go="account" type="button">👤 Account</button>
+</nav>
 
-<div id="app">Loading…</div>
+<!-- USER -->
+<section class="card" id="view-user">
+  <h2>Start</h2>
+  <div class="chips">
+    <button class="chip active" id="tab-register" type="button">New user</button>
+    <button class="chip" id="tab-existing" type="button">I have a user ID</button>
+  </div>
+  <div id="form-register">
+    <div class="row">
+      <div><label for="username">Username</label><input id="username" autocomplete="username" maxlength="50"></div>
+      <div><label for="email">Email</label><input id="email" type="email" autocomplete="email"></div>
+    </div>
+    <label for="password">Password (min 8 characters)</label>
+    <input id="password" type="password" autocomplete="new-password">
+    <div class="actions"><button class="btn" id="registerBtn" type="button">Create user &amp; continue</button></div>
+  </div>
+  <div id="form-existing" class="hidden">
+    <label for="userId">User ID</label><input id="userId" type="number" min="1">
+    <div class="actions"><button class="btn" id="existingBtn" type="button">Continue</button></div>
+  </div>
+  <div class="error" id="userError"></div>
+</section>
+
+<!-- QUIZ SETUP -->
+<section class="card hidden" id="view-setup">
+  <h2>Choose a category</h2>
+  <div class="chips" id="chips"></div>
+  <label for="limit">Number of questions</label>
+  <select id="limit"><option>5</option><option selected>10</option><option>15</option><option>20</option></select>
+  <div class="actions"><button class="btn" id="startBtn" type="button">Start quiz</button></div>
+  <div class="error" id="setupError"></div>
+</section>
+
+<!-- QUIZ -->
+<section class="card hidden" id="view-quiz">
+  <div class="progress"><div id="bar"></div></div>
+  <div class="counter" id="counter"></div>
+  <div class="q" id="question"></div>
+  <div class="options" id="options"></div>
+  <div class="actions">
+    <button class="btn secondary" id="skipBtn" type="button">Skip</button>
+    <button class="btn" id="nextBtn" type="button" disabled>Next</button>
+  </div>
+  <div class="error" id="quizError"></div>
+</section>
+
+<!-- RESULT -->
+<section class="hidden" id="view-result">
+  <div class="card">
+    <h2>Result</h2>
+    <div class="score" id="score"></div>
+    <div class="stats" id="stats"></div>
+    <div class="actions">
+      <button class="btn" id="againBtn" type="button">New quiz</button>
+      <button class="btn secondary" id="toProgressBtn" type="button">My progress</button>
+    </div>
+  </div>
+  <div id="details"></div>
+</section>
+
+<!-- PROGRESS -->
+<section class="hidden" id="view-progress">
+  <div class="card"><h2>My progress</h2><div class="stats" id="pStats"></div><div class="error" id="progressError"></div></div>
+  <div class="card"><h2>Attempts</h2><div style="overflow-x:auto"><table class="tbl" id="pAttempts"></table></div></div>
+  <div class="card"><h2>By category</h2><table class="tbl" id="pCats"></table></div>
+</section>
+
+<!-- FACTS -->
+<section class="hidden" id="view-facts">
+  <div class="card">
+    <h2>Facts</h2>
+    <div class="row">
+      <div><label for="fCat">Category</label><select id="fCat"></select></div>
+      <div><label for="fId">Open fact by ID</label><input id="fId" type="number" min="1" placeholder="e.g. 12"></div>
+    </div>
+    <div class="actions"><button class="btn secondary" id="fOpenBtn" type="button">Open ID</button></div>
+    <div class="error" id="factsError"></div>
+    <div style="overflow-x:auto"><table class="tbl" id="fTable"></table></div>
+    <div class="actions">
+      <button class="btn secondary" id="fPrev" type="button">Previous</button>
+      <button class="btn secondary" id="fNext" type="button">Next</button>
+      <span class="muted" id="fPage" style="align-self:center"></span>
+    </div>
+  </div>
+  <div class="card hidden" id="fDetail"></div>
+</section>
+
+<!-- ADD -->
+<section class="hidden" id="view-add">
+  <div class="card">
+    <h2>Add a fact</h2>
+    <label for="aCat">Category</label><select id="aCat"></select>
+    <label for="aFact">Fact</label><textarea id="aFact"></textarea>
+    <label for="aUrl">Source URL (optional)</label><input id="aUrl" placeholder="https://tribune.com.pk/story/...">
+    <div class="actions"><button class="btn" id="addFactBtn" type="button">Save fact</button></div>
+    <div class="error" id="addFactMsg"></div>
+  </div>
+  <div class="card">
+    <h2>Add a quiz</h2>
+    <div class="row">
+      <div><label for="qCat">Category</label><select id="qCat"></select></div>
+      <div><label for="qFactId">Fact ID (optional)</label><input id="qFactId" type="number" min="1"></div>
+    </div>
+    <label for="qText">Question</label><textarea id="qText"></textarea>
+    <div class="row">
+      <div><label for="optA">Option A</label><input id="optA"></div>
+      <div><label for="optB">Option B</label><input id="optB"></div>
+    </div>
+    <div class="row">
+      <div><label for="optC">Option C</label><input id="optC"></div>
+      <div><label for="optD">Option D</label><input id="optD"></div>
+    </div>
+    <label for="qAns">Correct answer</label>
+    <select id="qAns"><option>A</option><option>B</option><option>C</option><option>D</option></select>
+    <div class="actions"><button class="btn" id="addQuizBtn" type="button">Save quiz</button></div>
+    <div class="error" id="addQuizMsg"></div>
+  </div>
+</section>
+
+<!-- ACCOUNT -->
+<section class="card hidden" id="view-account">
+  <h2>My account</h2>
+  <table class="tbl" id="accTable"></table>
+  <div class="actions"><button class="btn danger" id="deleteBtn" type="button">Delete my account</button></div>
+  <div class="muted" style="margin-top:8px">This also deletes all your attempts and answers.</div>
+  <div class="error" id="accError"></div>
+</section>
+
+<div id="status" class="muted">Checking server…</div>
 
 <script>
-let allItems = [];          // full parsed JSONL
-let activeCategory = "";    // currently selected category
+const API = "http://127.0.0.1:8000";
+const EMOJI = { political: "🏛️", "current-affairs-pk": "🗞️", international: "🌍" };
+const VIEWS = ["user", "setup", "quiz", "result", "progress", "facts", "add", "account"];
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; kids.forEach(k => e.append(k)); return e; };
+const state = { user: null, categories: [], category: "", questions: [], idx: 0, picked: {}, shownAt: 0, factsOffset: 0 };
+const PAGE = 10;
 
-const app = document.getElementById("app");
-const selector = document.getElementById("selector");
+/* ---------- helpers ---------- */
+async function api(path, options = {}) {
+  let res;
+  try { res = await fetch(API + path, { headers: { "Content-Type": "application/json" }, ...options }); }
+  catch { throw new Error("Cannot reach the server. Is the API running at " + API + " ?"); }
+  let data = null;
+  try { data = await res.json(); } catch { /* empty */ }
+  if (!res.ok) {
+    let msg = data && data.detail;
+    if (Array.isArray(msg)) msg = msg.map(d => d.msg).join("; ");
+    throw new Error(msg || "Request failed (HTTP " + res.status + ")");
+  }
+  return data;
+}
+function show(view) {
+  VIEWS.forEach(v => $("view-" + v).classList.toggle("hidden", v !== view));
+  $("userbar").classList.toggle("hidden", !state.user);
+  $("nav").classList.toggle("hidden", !state.user);
+  document.querySelectorAll("#nav .chip").forEach(b => b.classList.toggle("active", b.dataset.go === view));
+}
+const setMsg = (id, msg = "", ok = false) => { const e = $(id); e.textContent = msg; e.className = ok ? "ok-msg" : "error"; };
+const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : null);
+const fmtTime = (s) => (s >= 60 ? Math.floor(s / 60) + "m " + (s % 60) + "s" : s + "s");
+const fmtDate = (d) => { const x = new Date(d); return isNaN(x) ? "" : x.toLocaleDateString(); };
+const store = {
+  save() { try { localStorage.setItem("quizUser", JSON.stringify(state.user)); } catch { /* blocked */ } },
+  load() { try { return JSON.parse(localStorage.getItem("quizUser")); } catch { return null; } },
+  clear() { try { localStorage.removeItem("quizUser"); } catch { /* blocked */ } },
+};
+function bar(pct) { const f = el("div"); f.style.width = Math.min(pct, 100) + "%"; return el("div", "pbar", f); }
+function fillTable(table, head, rows, onRow) {
+  table.innerHTML = "";
+  table.append(el("tr", "", ...head.map(h => el("th", "", h))));
+  rows.forEach((cells, i) => {
+    const tr = el("tr", onRow ? "click" : "", ...cells.map(c => el("td", "", c)));
+    if (onRow) tr.onclick = () => onRow(i);
+    table.append(tr);
+  });
+}
+function statBox(box, items) {
+  box.innerHTML = "";
+  items.forEach(([v, l]) => box.append(el("div", "stat", el("b", "", String(v)), el("span", "", l))));
+}
+async function loadCategories() {
+  if (!state.categories.length) state.categories = await api("/api/categories");   // GET /api/categories
+  return state.categories;
+}
+async function fillSelect(id, withAll) {
+  const cats = await loadCategories(), s = $(id);
+  s.innerHTML = "";
+  if (withAll) s.append(new Option("All categories", ""));
+  cats.forEach(c => s.append(new Option(c.name, c.slug)));
+}
 
-/* ---------- Load data ---------- */
-async function loadQuizzes() {
+/* ---------- server status: GET /health, GET /health/db ---------- */
+async function loadHealth() {
+  const s = $("status");
   try {
-    const res = await fetch("data/quizzes.jsonl");
-    if (!res.ok) throw new Error(`HTTP ${res.status} — could not load quizzes.jsonl`);
-    const text = await res.text();
-
-    allItems = text
-      .split("\n")
-      .map(line => line.trim())
-      .filter(line => line.length > 0)
-      .map(line => JSON.parse(line));
-
-    // Auto-select first available category from the data
-    const categories = [...new Set(allItems.map(i => i.category).filter(Boolean))];
-    const first = categories.find(c => ["International Affairs","Current Affairs","Political Affairs"].includes(c))
-               || categories[0];
-    if (first) selectCategory(first);
-    else renderEmpty("No quizzes found in quizzes.jsonl.");
-  } catch (err) {
-    app.innerHTML = `<p class="error">Failed to load quizzes: ${escapeHtml(err.message)}</p>
-      <p>Make sure <code>quizzes.jsonl</code> is in the same folder as this HTML file,
-      and serve over HTTP (e.g. <code>python -m http.server</code>).</p>`;
-  }
+    await api("/health");
+    const db = await api("/health/db");
+    s.textContent = "● API online · MySQL connected (" + db.categories + " categories)";
+    s.style.color = "#34c759";
+  } catch (e) { s.textContent = "● " + e.message; s.style.color = "#ff3b30"; }
 }
 
-/* ---------- Category handling ---------- */
-selector.addEventListener("click", (e) => {
-  const btn = e.target.closest(".cat-btn");
-  if (!btn) return;
-  selectCategory(btn.dataset.cat);
-});
+/* ---------- users: POST /api/users, GET /api/users/{id}, DELETE ---------- */
+function setUserTab(mode) {
+  $("tab-register").classList.toggle("active", mode === "register");
+  $("tab-existing").classList.toggle("active", mode === "existing");
+  $("form-register").classList.toggle("hidden", mode !== "register");
+  $("form-existing").classList.toggle("hidden", mode !== "existing");
+  setMsg("userError");
+}
+$("tab-register").onclick = () => setUserTab("register");
+$("tab-existing").onclick = () => setUserTab("existing");
 
-function selectCategory(category) {
-  activeCategory = category;
+async function enterAs(u) {
+  state.user = { id: u.id, username: u.username };
+  store.save();
+  $("who").textContent = "👤 " + u.username + " (ID " + u.id + ")";
+  await openSetup();
+}
+$("registerBtn").onclick = async () => {
+  setMsg("userError");
+  try {
+    const { user_id } = await api("/api/users", { method: "POST", body: JSON.stringify({
+      username: $("username").value.trim(), email: $("email").value.trim(), password: $("password").value }) });
+    $("password").value = "";
+    await enterAs(await api("/api/users/" + user_id));
+  } catch (e) { setMsg("userError", e.message); }
+};
+$("existingBtn").onclick = async () => {
+  setMsg("userError");
+  const id = parseInt($("userId").value, 10);
+  if (!id) return setMsg("userError", "Enter a valid user ID.");
+  try { await enterAs(await api("/api/users/" + id)); } catch (e) { setMsg("userError", e.message); }
+};
+$("logoutBtn").onclick = () => { state.user = null; store.clear(); show("user"); };
 
-  // Highlight active button
-  document.querySelectorAll(".cat-btn").forEach(b => {
-    b.classList.toggle("active", b.dataset.cat === category);
+async function openAccount() {
+  show("account"); setMsg("accError");
+  try {
+    const u = await api("/api/users/" + state.user.id);
+    const rows = [["ID", u.id], ["Username", u.username], ["Email", u.email], ["Joined", fmtDate(u.created_at)]];
+    if ("is_admin" in u) rows.push(["Admin", u.is_admin ? "Yes" : "No"]);
+    fillTable($("accTable"), ["Field", "Value"], rows);
+  } catch (e) { setMsg("accError", e.message); }
+}
+$("deleteBtn").onclick = async () => {
+  if (!confirm("Delete your account and all your quiz history? This cannot be undone.")) return;
+  try {
+    await api("/api/users/" + state.user.id, { method: "DELETE" });
+    state.user = null; store.clear(); show("user");
+    setMsg("userError", "Account deleted.", true);
+  } catch (e) { setMsg("accError", e.message); }
+};
+
+/* ---------- quiz: GET /api/questions, POST /api/submit, GET /api/summary ---------- */
+async function openSetup() {
+  show("setup"); setMsg("setupError");
+  try { await loadCategories(); renderChips(); } catch (e) { setMsg("setupError", e.message); }
+}
+function renderChips() {
+  const box = $("chips"); box.innerHTML = "";
+  [{ slug: "", name: "🎲 All categories" }, ...state.categories].forEach(c => {
+    const b = el("button", "chip" + (c.slug === state.category ? " active" : ""), c.slug ? (EMOJI[c.slug] || "📰") + " " + c.name : c.name);
+    b.type = "button";
+    b.onclick = () => { state.category = c.slug; renderChips(); };
+    box.append(b);
   });
-
-  renderCategory(category);
 }
-
-function renderCategory(category) {
-  const matches = allItems.filter(i => i.category === category);
-
-  if (matches.length === 0) {
-    renderEmpty(`No quizzes yet in "${category}".`);
-    return;
-  }
-
-  app.innerHTML = "";
-  matches.forEach(item => app.appendChild(renderItem(item)));
-}
-
-function renderEmpty(msg) {
-  app.innerHTML = `<p class="empty">${escapeHtml(msg)}</p>`;
-}
-
-/* ---------- Render one quiz item ---------- */
-function renderItem(item) {
-  const card = document.createElement("div");
-  card.className = "card";
-
-  card.innerHTML = `
-    <span class="category-badge">${escapeHtml(item.category || "Uncategorized")}</span>
-    <div class="title">${escapeHtml(item.title || "")}</div>
-    <div class="meta">
-      ${escapeHtml(item.date || "")} &nbsp;·&nbsp;
-      <a href="${escapeHtml(item.source_url || "#")}" target="_blank" rel="noopener">Source</a>
-    </div>
-  `;
-
-  (item.QuizAndFact || []).forEach((entry) => {
-    // Fact block (hidden until answered)
-    const factEl = document.createElement("div");
-    factEl.className = "fact";
-    factEl.innerHTML = `<strong>Fact:</strong> ${escapeHtml(entry.fact)}`;
-
-    // Question(s) for this fact
-    Object.keys(entry)
-      .filter(key => key !== "fact")
-      .forEach(key => {
-        const q = entry[key];
-        if (!q || !q.question) return;
-
-        const quizEl = document.createElement("div");
-        quizEl.className = "quiz";
-
-        const qText = document.createElement("div");
-        qText.className = "q";
-        qText.textContent = q.question;
-        quizEl.appendChild(qText);
-
-        const optionsWrap = document.createElement("div");
-        optionsWrap.className = "options";
-        const correctLetter = String(q.Ans || "").trim().toUpperCase();
-
-        Object.entries(q.Options || {}).forEach(([letter, text]) => {
-          const btn = document.createElement("button");
-          btn.className = "option";
-          btn.type = "button";
-          btn.dataset.letter = letter.toUpperCase();
-          btn.textContent = `${letter.toUpperCase()}. ${text}`;
-          btn.addEventListener("click", () =>
-            handleAnswer({ btn, optionsWrap, correctLetter, factEl, quizEl })
-          );
-          optionsWrap.appendChild(btn);
-        });
-
-        quizEl.appendChild(optionsWrap);
-
-        const feedback = document.createElement("div");
-        feedback.className = "feedback";
-        quizEl.appendChild(feedback);
-
-        card.appendChild(quizEl);
-      });
-
-    card.appendChild(factEl);
+$("startBtn").onclick = async () => {
+  setMsg("setupError");
+  const q = new URLSearchParams({ limit: $("limit").value });
+  if (state.category) q.set("category", state.category);
+  try {
+    const questions = await api("/api/questions?" + q);
+    if (!questions.length) return setMsg("setupError", "No quizzes in this category yet.");
+    Object.assign(state, { questions, idx: 0, picked: {} });
+    show("quiz"); renderQuestion();
+  } catch (e) { setMsg("setupError", e.message); }
+};
+function renderQuestion() {
+  setMsg("quizError");
+  const q = state.questions[state.idx], total = state.questions.length;
+  $("bar").style.width = (state.idx / total) * 100 + "%";
+  $("counter").textContent = "Question " + (state.idx + 1) + " of " + total;
+  $("question").textContent = q.question;
+  const box = $("options"); box.innerHTML = "";
+  q.options.forEach(o => {
+    const b = el("button", "option", o.label + ". " + o.text);
+    b.type = "button";
+    b.onclick = () => {
+      box.querySelectorAll(".option").forEach(x => x.classList.remove("selected"));
+      b.classList.add("selected");
+      state.picked[q.quiz_id] = { quiz_id: q.quiz_id, option_id: o.option_id, time_taken_sec: elapsed() };
+      $("nextBtn").disabled = false;
+    };
+    box.append(b);
   });
-
-  return card;
+  $("nextBtn").textContent = state.idx === total - 1 ? "Finish" : "Next";
+  $("nextBtn").disabled = true; $("skipBtn").disabled = false;
+  state.shownAt = Date.now();
 }
-
-/* ---------- Answer logic ---------- */
-function handleAnswer({ btn, optionsWrap, correctLetter, factEl, quizEl }) {
-  const chosen = btn.dataset.letter;
-
-  Array.from(optionsWrap.querySelectorAll(".option")).forEach(b => {
-    b.disabled = true;
-    if (b.dataset.letter === correctLetter) b.classList.add("correct");
+const elapsed = () => Math.round((Date.now() - state.shownAt) / 1000);
+async function advance() {
+  if (state.idx < state.questions.length - 1) { state.idx++; renderQuestion(); } else await submitQuiz();
+}
+$("nextBtn").onclick = advance;
+$("skipBtn").onclick = () => {
+  const q = state.questions[state.idx];
+  state.picked[q.quiz_id] = { quiz_id: q.quiz_id, option_id: null, time_taken_sec: elapsed() };
+  advance();
+};
+async function submitQuiz() {
+  $("nextBtn").disabled = true; $("skipBtn").disabled = true; setMsg("quizError");
+  const answers = state.questions.map(q => state.picked[q.quiz_id] || { quiz_id: q.quiz_id, option_id: null, time_taken_sec: null });
+  try {
+    const res = await api("/api/submit", { method: "POST", body: JSON.stringify({ user_id: state.user.id, category: state.category || null, answers }) });
+    renderResult(await api("/api/summary/" + res.attempt_id + "?user_id=" + state.user.id));
+  } catch (e) { setMsg("quizError", e.message); $("nextBtn").disabled = false; $("skipBtn").disabled = false; }
+}
+function renderResult(s) {
+  $("score").textContent = s.correct + "/" + s.total + " (" + s.percentage + "%)";
+  statBox($("stats"), [[s.correct, "Correct"], [s.wrong, "Wrong"], [s.skipped, "Skipped"], [s.avg_time_sec + "s", "Avg time"], [s.total_time_sec + "s", "Total time"]]);
+  const box = $("details"); box.innerHTML = "";
+  s.details.forEach((d, i) => {
+    const kind = d.is_correct ? "ok" : (d.your_answer ? "fail" : "skip");
+    const icon = { ok: "✅", fail: "❌", skip: "⏭️" }[kind];
+    const card = el("div", "detail " + kind,
+      el("div", "dq", icon + " " + (i + 1) + ". " + d.question),
+      el("div", "line", "Your answer: " + (d.your_answer || "skipped")),
+      el("div", "line", "Correct answer: " + d.correct_answer));
+    if (d.fact) card.append(el("div", "fact", el("strong", "", "Fact: "), d.fact));
+    const href = safeUrl(d.source_url);
+    if (href) { const a = el("a", "", "Source article"); a.href = href; a.target = "_blank"; a.rel = "noopener"; card.append(a); }
+    box.append(card);
   });
+  show("result");
+}
+$("againBtn").onclick = openSetup;
+$("toProgressBtn").onclick = () => openProgress();
 
-  if (chosen !== correctLetter) btn.classList.add("wrong");
+/* ---------- progress: GET /api/users/{id}/progress ---------- */
+async function openProgress() {
+  show("progress"); setMsg("progressError");
+  try {
+    const p = await api("/api/users/" + state.user.id + "/progress");
+    const o = p.overall;
+    const trend = o.trend === null ? "—" : (o.trend > 0 ? "▲ +" : o.trend < 0 ? "▼ " : "") + o.trend + "%";
+    statBox($("pStats"), [[o.attempts, "Attempts"], [o.accuracy + "%", "Accuracy"], [o.best + "%", "Best"], [o.average + "%", "Average"], [trend, "Last vs previous"], [fmtTime(o.total_time_sec), "Total time"]]);
+    fillTable($("pAttempts"), ["#", "Date", "Category", "Score", "%", "Wrong / Skipped", "Time", ""],
+      p.attempts.map((a, i) => [i + 1, fmtDate(a.started_at), a.category, a.correct + "/" + a.total, a.percentage + "%", a.wrong + " / " + a.skipped, fmtTime(a.time_sec), bar(a.percentage)]));
+    fillTable($("pCats"), ["Category", "Answered", "Correct", "Accuracy", ""],
+      p.by_category.map(c => [c.category, c.answered, c.correct, c.percentage + "%", bar(c.percentage)]));
+  } catch (e) { setMsg("progressError", e.message); }
+}
 
-  const feedback = quizEl.querySelector(".feedback");
-  if (chosen === correctLetter) {
-    feedback.textContent = "✅ Correct!";
-    feedback.classList.add("correct");
-  } else {
-    feedback.textContent = `❌ Wrong — the correct answer is ${correctLetter}.`;
-    feedback.classList.add("wrong");
+/* ---------- facts: GET /api/facts, GET /api/facts/{id} ---------- */
+let factRows = [];
+async function openFacts() {
+  show("facts");
+  try { await fillSelect("fCat", true); } catch (e) { return setMsg("factsError", e.message); }
+  state.factsOffset = 0; $("fDetail").classList.add("hidden");
+  listFacts();
+}
+async function listFacts() {
+  setMsg("factsError");
+  const q = new URLSearchParams({ limit: PAGE, offset: state.factsOffset });
+  if ($("fCat").value) q.set("category", $("fCat").value);
+  try {
+    factRows = await api("/api/facts?" + q);
+    fillTable($("fTable"), ["ID", "Category", "Fact", "Date"],
+      factRows.map(f => [f.id, f.category, f.fact_text, fmtDate(f.created_at)]), i => showFact(factRows[i].id));
+    $("fPrev").disabled = state.factsOffset === 0;
+    $("fNext").disabled = factRows.length < PAGE;
+    $("fPage").textContent = factRows.length ? "Showing " + (state.factsOffset + 1) + "–" + (state.factsOffset + factRows.length) : "No facts";
+  } catch (e) { setMsg("factsError", e.message); }
+}
+async function showFact(id) {
+  const box = $("fDetail");
+  try {
+    const f = await api("/api/facts/" + id);
+    box.innerHTML = ""; box.classList.remove("hidden");
+    box.append(el("h2", "", "Fact #" + f.id), el("div", "fact", f.fact_text),
+      el("div", "muted", f.category + " · " + fmtDate(f.created_at)));
+    const href = safeUrl(f.source_url);
+    if (href) { const a = el("a", "", "Source article"); a.href = href; a.target = "_blank"; a.rel = "noopener"; box.append(el("div", ""), a); }
+    box.scrollIntoView({ behavior: "smooth" });
+  } catch (e) { setMsg("factsError", e.message); }
+}
+$("fCat").onchange = () => { state.factsOffset = 0; listFacts(); };
+$("fPrev").onclick = () => { state.factsOffset = Math.max(0, state.factsOffset - PAGE); listFacts(); };
+$("fNext").onclick = () => { state.factsOffset += PAGE; listFacts(); };
+$("fOpenBtn").onclick = () => { const id = parseInt($("fId").value, 10); if (id) showFact(id); else setMsg("factsError", "Enter a valid fact ID."); };
+
+/* ---------- add: POST /api/facts, POST /api/quizzes ---------- */
+async function openAdd() {
+  show("add");
+  try { await fillSelect("aCat"); await fillSelect("qCat"); } catch (e) { setMsg("addFactMsg", e.message); }
+}
+$("addFactBtn").onclick = async () => {
+  setMsg("addFactMsg");
+  try {
+    const r = await api("/api/facts", { method: "POST", body: JSON.stringify({
+      fact_text: $("aFact").value.trim(), category: $("aCat").value, source_url: $("aUrl").value.trim() || null }) });
+    setMsg("addFactMsg", "Saved fact #" + r.fact_id, true);
+    $("aFact").value = ""; $("aUrl").value = ""; $("qFactId").value = r.fact_id;
+  } catch (e) { setMsg("addFactMsg", e.message); }
+};
+$("addQuizBtn").onclick = async () => {
+  setMsg("addQuizMsg");
+  const options = { A: $("optA").value.trim(), B: $("optB").value.trim(), C: $("optC").value.trim(), D: $("optD").value.trim() };
+  if (Object.values(options).some(v => !v)) return setMsg("addQuizMsg", "Fill all four options.");
+  try {
+    const r = await api("/api/quizzes", { method: "POST", body: JSON.stringify({
+      category: $("qCat").value, fact_id: parseInt($("qFactId").value, 10) || null,
+      question: $("qText").value.trim(), options, answer: $("qAns").value }) });
+    setMsg("addQuizMsg", "Saved quiz #" + r.quiz_id, true);
+    ["qText", "optA", "optB", "optC", "optD"].forEach(id => { $(id).value = ""; });
+  } catch (e) { setMsg("addQuizMsg", e.message); }
+};
+
+/* ---------- nav + init ---------- */
+const GO = { setup: openSetup, progress: openProgress, facts: openFacts, add: openAdd, account: openAccount };
+document.querySelectorAll("#nav .chip").forEach(b => { b.onclick = () => GO[b.dataset.go](); });
+
+(async function init() {
+  loadHealth();
+  const saved = store.load();
+  if (saved && saved.id) {
+    try { return await enterAs(await api("/api/users/" + saved.id)); } catch { store.clear(); }
   }
-  feedback.classList.add("show");
-
-  factEl.classList.add("show");
-}
-
-/* ---------- Utils ---------- */
-function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
-
-loadQuizzes();
+  show("user");
+})();
 </script>
-
 </body>
 </html>
