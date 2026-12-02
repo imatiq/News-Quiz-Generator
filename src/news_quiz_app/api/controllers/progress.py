@@ -65,3 +65,52 @@ def user_progress(cur, user_id: int) -> dict | None:
         "attempts": attempts,
         "by_category": by_category,
     }
+
+
+
+def attempt_summary(cur, attempt_id: int, user_id: int) -> dict | None:
+    cur.execute(
+        "SELECT total_questions, score FROM quiz_attempts WHERE id = %s AND user_id = %s",
+        (attempt_id, user_id),
+    )
+    row = cur.fetchone()
+    if row is None:
+        return None
+    total, score = row
+
+    cur.execute(
+        "SELECT q.question, so.text, co.text, aa.is_correct, "
+        "       aa.time_taken_sec, f.fact_text, f.source_url "
+        "FROM attempt_answers aa "
+        "JOIN quizzes q ON q.id = aa.quiz_id "
+        "LEFT JOIN quiz_options so ON so.id = aa.selected_option_id "
+        "LEFT JOIN quiz_options co ON co.quiz_id = q.id AND co.is_correct = 1 "
+        "LEFT JOIN facts f ON f.id = q.fact_id "
+        "WHERE aa.attempt_id = %s ORDER BY aa.id",
+        (attempt_id,),
+    )
+    details, skipped, total_time = [], 0, 0
+    for question, picked, correct, ok, secs, fact, url in cur.fetchall():
+        if picked is None:
+            skipped += 1
+        total_time += int(secs or 0)
+        details.append({
+            "question": question,
+            "your_answer": picked,          # None agar skip kiya
+            "correct_answer": correct,
+            "is_correct": bool(ok),
+            "fact": fact,
+            "source_url": url,
+        })
+
+    return {
+        "attempt_id": attempt_id,
+        "total": total,
+        "correct": score,
+        "wrong": total - score - skipped,
+        "skipped": skipped,
+        "percentage": round(score * 100 / total, 1) if total else 0.0,
+        "total_time_sec": total_time,
+        "avg_time_sec": round(total_time / total, 1) if total else 0.0,
+        "details": details,
+    }
