@@ -153,38 +153,38 @@ class quizGenerator:
     # ---------- Gemini helper ----------
 
     def _ask_json(self, prompt: str) -> dict:
-            last_err = None
-            for model in self.models:
-                if model in self.exhausted:
-                    continue  # skip models that hit the daily limit
-                for attempt in range(self.max_tries):
-                    try:
-                        resp = self.client.models.generate_content(
-                            model=model,
-                            contents=prompt,
-                            config=types.GenerateContentConfig(
-                                temperature=0,
-                                response_mime_type="application/json",
-                            ),
-                        )
-                        if not resp.text:
-                            raise ValueError("Empty response from Gemini")
-                        raw = re.sub(r"^```(?:json)?|```$", "", resp.text.strip(), flags=re.MULTILINE).strip()
-                        return json.loads(raw)
-                    except Exception as e:
-                        last_err = e
-                        code = getattr(e, "code", None)
-                        print(f"[{model}] attempt {attempt + 1}/{self.max_tries} failed: {type(e).__name__} ({code})")
-                        if code in (400, 401, 403):
-                            raise  # wrong key/request
-                        if code == 429:
-                            self.exhausted.add(model)  # daily quota: no point retrying today
-                            break
-                        if code == 404:
-                            break
-                        if attempt < self.max_tries - 1:
-                            time.sleep(10 if code == 503 else 3)
-            raise AllModelsExhausted(f"No model available. Exhausted today: {sorted(self.exhausted)}") from last_err
+        last_err = None
+        for model in self.models:
+            if model in self.exhausted:
+                continue  # skip models that hit the daily limit
+            for attempt in range(self.max_tries):
+                try:
+                    resp = self.client.models.generate_content(
+                        model=model,
+                        contents=prompt,
+                        config=types.GenerateContentConfig(
+                            temperature=0,
+                            response_mime_type="application/json",
+                        ),
+                    )
+                    if not resp.text:
+                        raise ValueError("Empty response from Gemini")
+                    raw = re.sub(r"^```(?:json)?|```$", "", resp.text.strip(), flags=re.MULTILINE).strip()
+                    return json.loads(raw)
+                except Exception as e:
+                    last_err = e
+                    code = getattr(e, "code", None)
+                    print(f"[{model}] attempt {attempt + 1}/{self.max_tries} failed: {type(e).__name__} ({code})")
+                    if code in (400, 401, 403):
+                        raise  # wrong key/request
+                    if code == 429:
+                        self.exhausted.add(model)  # daily quota: no point retrying today
+                        break
+                    if code == 404:
+                        break
+                    if attempt < self.max_tries - 1:
+                        time.sleep(10 if code == 503 else 3)
+        raise AllModelsExhausted(f"No model available. Exhausted today: {sorted(self.exhausted)}") from last_err
 
     # ---------- Step 1: verify ----------
     def verify(self, category: str, paragraph: str) -> str | None:
