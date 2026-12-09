@@ -229,14 +229,11 @@ class quizGenerator:
 
     # ---------- Main entry ----------
     def generate(self, item: dict) -> dict | None:
-        """
-        item: {"Category": ..., "Paragraph": ...}  (lowercase keys are also accepted)
-        Returns {"category", "paragraph", "QuizAndFact": [...]}, or None if the item is ignored.
-        """
-        # Read the input first
-        category = (item.get("Category") or item.get("category") or "").strip()
-        paragraph = (item.get("Paragraph") or item.get("paragraph") or "").strip()
-        if not category or not paragraph:
+        # Category classifier stage se aati hai; na ho to Gemini verify step mein khud assign karega
+        category = (item.get("Category") or item.get("category") or "Unclassified").strip()
+        paragraph = (item.get("content") or "").strip()[:6000]  # content use karo, lamba ho to cut
+        if not paragraph:
+            print("  skip: empty content")
             return None
 
         # Step 1: verify the paragraph and reassign the category if needed
