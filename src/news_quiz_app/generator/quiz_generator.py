@@ -263,3 +263,29 @@ class quizGenerator:
             "paragraph": paragraph,
             "QuizAndFact": quiz_and_fact,
         }
+
+    def run_generator(self, art_path, last_id=0):
+        with art_path.open(encoding="utf-8") as f:
+            articles = [json.loads(line) for line in f if line.strip()]
+
+        results = []
+        for article in articles:
+            if article["id"] <= last_id:
+                continue
+            print(article["id"])
+            try:
+                quizz = self.generate(article)
+                time.sleep(5)
+            except AllModelsExhausted:
+                print("Saare models ka quota khatam, kal dobara chalao")
+                break  # id save NAHI hogi, kal yahin se resume
+            if quizz:
+                results.append(quizz)  # yahan save_in_db(quizz) bhi kar sakte ho
+            last_id = article["id"]
+            save_new_gen_id(last_id)  # har article ke baad progress save
+        return results
+
+if __name__ == "__main__":
+    gen = quizGenerator()
+    last=last_gen_id()
+    print(gen.run_generator(art_path=ART_FILE, last_id=last_gen_id()))
