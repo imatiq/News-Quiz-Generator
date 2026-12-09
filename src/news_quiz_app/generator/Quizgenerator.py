@@ -32,8 +32,8 @@ ART_FILE = Path("../Files/scrapped_articles.jsonl")
 VALID_CATEGORIES = ["Political Affairs", "Current Affairs", "International Affairs"]
 MAX_CHARS = 5000  # article text sent to Gemini
 VERIFY_SNIPPET_CHARS = 1000  # per article, in the batch verify prompt (title + start of text)
-VERIFY_BATCH_MAX = 60  # safety cap: more articles than this are split into several prompts
-SLEEP_BETWEEN_ARTICLES = 5  # 1 call/article, 15 RPM -> at least 4s gap
+VERIFY_BATCH_MAX = 50  # safety cap: more articles than this are split into several prompts
+SLEEP_BETWEEN_ARTICLES = 9  # 1 call/article, 15 RPM -> at least 4s gap
 
 BATCH_VERIFY_PROMPT = """You are a strict news editor.
 For EACH article below, decide if it is usable news and decide its correct category.
@@ -361,7 +361,12 @@ def run_generator(art_path: Path, last_id: int = 0) -> list[dict]:
             break  # id save NAHI hogi, kal yahin se resume (verify dobara hoga)
 
         if quiz_and_fact:
-            results.append(build_record(article, category, quiz_and_fact))  # yahan save_in_db(...) bhi
+            if quiz_and_fact:
+                record = build_record(article, category, quiz_and_fact)
+                results.append(record)
+                print(record)  # ab asal quiz print hogi
+            else:
+                print("  skip: no valid MCQs")
         else:
             print("  skip: no valid MCQs")
         save_new_gen_id(aid)  # har article ke baad progress save
