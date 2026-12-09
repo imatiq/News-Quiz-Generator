@@ -24,6 +24,12 @@ from dotenv import find_dotenv, load_dotenv
 from google import genai
 from google.genai import types
 
+from news_quiz_app.utils import last_gen_id,save_new_gen_id
+
+LQG_FILE = Path("../Files/last_quiz_gen_id.json")
+ART_FILE = Path("../Files/classified_articles.jsonl")
+
+
 load_dotenv(find_dotenv())
 
 VALID_CATEGORIES = ["Political Affairs", "Current Affairs", "International Affairs"]
