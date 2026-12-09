@@ -19,6 +19,7 @@ import os
 import random
 import re
 import time
+from pathlib import Path
 
 from dotenv import find_dotenv, load_dotenv
 from google import genai
