@@ -28,8 +28,8 @@ GEMINI_MIN_INTERVAL = 4.0      # seconds between Gemini calls (15 RPM -> 4.0)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]   # src/news_quiz_app/main.py -> project root
 ACTIVE_URLS = PROJECT_ROOT / "config" / "active_urls.txt"
-QUIZ_FILE = PROJECT_ROOT / "data" / "quizzes.jsonl"
-REJECTED_FILE = PROJECT_ROOT / "data" / "rejected_hashes.txt"   # paragraphs called irrelevant
+QUIZ_FILE = PROJECT_ROOT / "Files" / "quizzes.jsonl"
+REJECTED_FILE = PROJECT_ROOT / "Files" / "rejected_hashes.txt"   # paragraphs called irrelevant
 
 QUIZ_FILE.parent.mkdir(parents=True, exist_ok=True)
 

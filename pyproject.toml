@@ -24,6 +24,14 @@ dependencies = [
     "fastapi>=0.162.5",
     "email-validator>=2.4.0",
     "uvicorn>=0.54.0",
+    "scikit-learn>=1.7.2",
+    "pandas-stubs~=2.3.3",
+    "transformers>=5.20.2",
+    "torch>=2.14.1",
+    "chromadb>=1.5.9",
+    "newspaper3k>=0.2.8",
+    "lxml-html-clean>=0.4.7",
+    "apscheduler>=3.11.3",
 ]
 
 [tool.uv]

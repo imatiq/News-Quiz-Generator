@@ -8,7 +8,7 @@ from bs4 import BeautifulSoup
 
 
 class TribuneScraper:
-    LAST_SCRAPED_FILE = "data/last_scraped.txt"
+    LAST_SCRAPED_FILE = "../Files/last_scraped.txt"
 
     def __init__(self, start_url: str):
         self.base_url = start_url

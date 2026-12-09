@@ -32,11 +32,10 @@ ART_FILE = Path("../Files/classified_articles.jsonl")
 
 
 load_dotenv(find_dotenv())
-
 VALID_CATEGORIES = ["Political Affairs", "Current Affairs", "International Affairs"]
 
 
-def load_models(override=None) -> list[str]:      # outside the class, no indentation
+def load_models(override=None) -> list[str]:  # outside the class, no indentation
     # Split the comma-separated list into separate model names
     if isinstance(override, str):
         override = [override]
@@ -226,8 +225,6 @@ class quizGenerator:
                 "Ans": correct_letter,
             },
         }
-
-    # ---------- Main entry ----------
     def generate(self, item: dict) -> dict | None:
         # Category classifier stage se aati hai; na ho to Gemini verify step mein khud assign karega
         category = (item.get("Category") or item.get("category") or "Unclassified").strip()
@@ -236,18 +233,16 @@ class quizGenerator:
             print("  skip: empty content")
             return None
 
-        # Step 1: verify the paragraph and reassign the category if needed
         final_category = self.verify(category, paragraph)
         if not final_category:
+            print("  skip: verify failed (not news / no category)")
             return None
-        category = final_category  # use the corrected category from here on
+        category = final_category
 
-        # Step 2: generate facts + MCQs
         data = self._ask_json(
             GENERATE_PROMPT.format(max_facts=self.max_facts, category=category, paragraph=paragraph)
         )
 
-        # Step 3: keep only valid MCQs, numbered q1, q2, ...
         quiz_and_fact = []
         items = data.get("items", []) if isinstance(data, dict) else []
         for raw in items:
@@ -256,11 +251,14 @@ class quizGenerator:
                 quiz_and_fact.append(built)
 
         if not quiz_and_fact:
+            print("  skip: no valid MCQs")
             return None
-
+        print(quiz_and_fact)
         return {
+            "id": item["id"],
             "category": category,
-            "paragraph": paragraph,
+            "title": item.get("title", ""),
+            "source_url": item.get("source_url", ""),
             "QuizAndFact": quiz_and_fact,
         }
 

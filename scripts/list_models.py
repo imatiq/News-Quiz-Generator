@@ -10,3 +10,4 @@ for m in client.models.list():
     # keep only models that can generate text
     if "generateContent" in (m.supported_actions or []):
         print(m.name.replace("models/", ""))
+

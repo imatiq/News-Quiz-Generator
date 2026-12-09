@@ -19,10 +19,10 @@
 # @router.get("/summary/{attempt_id}")
 # def summary(attempt_id: int, user_id: int):
 #     with db_session() as cur:
-#         data = attempt_summary(cur, attempt_id, user_id)
-#     if data is None:
+#         Files = attempt_summary(cur, attempt_id, user_id)
+#     if Files is None:
 #         raise HTTPException(404, "Attempt not found")
-#     return data
+#     return Files
 
 
 

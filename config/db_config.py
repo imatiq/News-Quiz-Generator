@@ -1,9 +1,7 @@
 import os
 import mysql.connector
 from dotenv import load_dotenv
-
 load_dotenv()
-
 conn = mysql.connector.connect(
     host=os.getenv("DB_HOST"),
     port=int(os.getenv("DB_PORT", 3306)),
@@ -11,5 +9,11 @@ conn = mysql.connector.connect(
     password=os.getenv("DB_PASSWORD"),
     database=os.getenv("DB_NAME"),
 )
-print(conn.is_connected())
-conn.close()
+
+OLLAMA_CLASSIFIER_MODEL = os.getenv("OLLAMA_CLASSIFIER_MODEL", "llama3")
+OLLAMA_QA_MODEL = os.getenv("OLLAMA_QA_MODEL", "llama3")
+OLLAMA_EMBED_MODEL = os.getenv("OLLAMA_EMBED_MODEL", "nomic-embed-text")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")  # set to the model you use
+CHROMA_PATH = os.getenv("CHROMA_PATH", "Files/chroma")
+CLASSIFY_CONFIDENCE_THRESHOLD = float(os.getenv("CLASSIFY_CONFIDENCE_THRESHOLD", "0.7"))
