@@ -8,7 +8,7 @@ from contextlib import contextmanager
 
 import mysql.connector
 
-from news_quiz_app import config
+from config import db_config
 from news_quiz_app.models import Article, QuizBundle
 
 
@@ -19,7 +19,7 @@ def _h(text: str) -> str:
 class Repository:
     @contextmanager
     def _conn(self):
-        conn = mysql.connector.connect(**config.MYSQL)
+        conn = mysql.connector.connect(**db_config.MYSQL)
         try:
             yield conn
             conn.commit()

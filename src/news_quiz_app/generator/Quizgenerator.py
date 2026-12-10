@@ -26,8 +26,9 @@ from google import genai
 from google.genai import types
 
 from news_quiz_app.utils import last_gen_id, save_new_gen_id
-from verify_categories import VERIFIED_FILE
+from news_quiz_app.utils import DATA_DIR
 
+VERIFIED_FILE = DATA_DIR / "verified_articles.jsonl"
 load_dotenv(find_dotenv())
 
 MAX_CHARS = 5000  # article text sent to Gemini
