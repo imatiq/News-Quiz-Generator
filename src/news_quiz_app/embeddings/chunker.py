@@ -6,23 +6,19 @@ def estimate_tokens(text: str) -> int:
     return max(math.ceil(len(text.split()) * 1.35), math.ceil(len(text) / 4))
 
 
-def chunk_text(text: str, max_tokens: int = 2000, chunk_tokens: int = 1500, overlap_tokens: int = 150) -> list[str]:
-    """One chunk if the text fits in max_tokens; otherwise word-based chunks of ~chunk_tokens with overlap."""
-    if overlap_tokens >= chunk_tokens:
-        raise ValueError("overlap_tokens must be smaller than chunk_tokens")
+def chunk_text(text, chunk_tokens=450, overlap_tokens=80):
+    """Chunk every article; don't let small articles bypass chunking."""
     words = text.split()
     if not words:
         return []
     total = estimate_tokens(text)
-    if total <= max_tokens:
-        return [" ".join(words)]
-
-    tokens_per_word = total / len(words)  # this text's own ratio (Urdu/mixed text costs more)
+    tokens_per_word = total / len(words)
     size = max(1, int(chunk_tokens / tokens_per_word))
     step = max(1, size - int(overlap_tokens / tokens_per_word))
     chunks = []
     for start in range(0, len(words), step):
-        chunks.append(" ".join(words[start:start + size]))
+        chunk = " ".join(words[start:start + size])
+        chunks.append(chunk)
         if start + size >= len(words):
             break
     return chunks
