@@ -2,12 +2,12 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-# utils.py -> src/news_quiz_app/utils.py, so project root is parents[2]
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DATA_DIR = PROJECT_ROOT / "data"
+# utils.py = src/news_quiz_app/utils.py, to Files/ iske barabar wala folder hai
+FILE_DIR = Path(__file__).resolve().parent / "Files"
+DATA_DIR = FILE_DIR  # purana naam, taake run_classifier.py waghera na toote
 
-CLS_FILE = DATA_DIR / "last_classified_id.json"
-LQG_FILE = DATA_DIR / "last_quiz_gen_id.json"
+CLS_FILE = FILE_DIR / "last_classified_id.json"
+LQG_FILE = FILE_DIR / "last_quiz_gen_id.json"
 
 
 def log(msg: str) -> None:

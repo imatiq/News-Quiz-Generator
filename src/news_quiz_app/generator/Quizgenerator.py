@@ -1,19 +1,18 @@
 """
 Step 2: generate facts + one MCQ per fact, ONE article per call.
 
-Reads   : ../Files/verified_articles.jsonl   (output of verify_categories.py)
-Tracks  : last_gen_id / save_new_gen_id from news_quiz_app.utils
-
-Setup:
-    uv add google-genai python-dotenv
-    .env:
-        GEMINI_API_KEY=your-key
-        GEMINI_MODELS=gemini-3.1-flash-lite,gemini-3.5-flash
+Reads   : src/news_quiz_app/Files/classified_articles.jsonl   (output of run_classifier)
+Writes  : src/news_quiz_app/Files/generated_quizzes.jsonl      (append, one record per article)
+          + MySQL (only with --save-db)
+Tracks  : src/news_quiz_app/Files/last_quiz_gen_id.json
+Only articles in the 3 relevant categories get quizzes; Ads / Irrelevant are skipped.
 
 Run (after verify_categories.py):
-    python generate_quizzes.py
+    uv run python -m news_quiz_app.generator.Quizgenerator
+    uv run python -m news_quiz_app.generator.Quizgenerator --save-db
 """
 
+import argparse
 import json
 import os
 import random
@@ -24,15 +23,23 @@ from pathlib import Path
 from dotenv import find_dotenv, load_dotenv
 from google import genai
 from google.genai import types
+from news_quiz_app.models import RELEVANT_CATEGORIES
+from news_quiz_app.utils import FILE_DIR, last_gen_id, save_new_gen_id
 
-from news_quiz_app.utils import last_gen_id, save_new_gen_id
-from news_quiz_app.utils import DATA_DIR
-
-VERIFIED_FILE = DATA_DIR / "verified_articles.jsonl"
 load_dotenv(find_dotenv())
 
+INPUT_FILE = FILE_DIR / "classified_articles.jsonl"
+QUIZ_OUT_FILE = FILE_DIR/ "generated_quizzes.jsonl"
+
+# models.py names -> names used in output records and by storage.save_quizzes.CATEGORY_SLUGS
+CATEGORY_DISPLAY = {
+    "Political affairs of Pakistan": "Political Affairs",
+    "Current affairs of Pakistan": "Current Affairs",
+    "International affairs": "International Affairs",
+}
+
 MAX_CHARS = 5000  # article text sent to Gemini
-SLEEP_BETWEEN_ARTICLES = 9  # 1 call/article, 15 RPM -> at least 4s gap
+SLEEP_BETWEEN_ARTICLES = 5  # 1 call/article; 15 RPM needs >= 4s gap
 
 GENERATE_PROMPT = """You are a quiz writer for a news-based Fact/Quiz app used by students preparing for
 competitive exams and by readers who want to stay informed.
@@ -81,7 +88,11 @@ Reply ONLY with JSON in this format:
 
 
 class AllModelsExhausted(Exception):
-    """Raised when every configured model is out of quota or unavailable."""
+    """Every model is out of quota or temporarily unavailable: stop the run, resume later."""
+
+
+class ArticleSkipped(Exception):
+    """This ONE article cannot be processed (bad request / unparseable output): skip it, go on."""
 
 
 def load_models(override=None) -> list[str]:
@@ -113,8 +124,13 @@ class GeminiJSONClient:
         self.exhausted: set[str] = set()  # models that are finished/unavailable for this run
 
     def ask(self, prompt: str):
-        """Send the prompt, return parsed JSON. Falls back across models."""
+        """Send the prompt, return parsed JSON. Falls back across models.
+
+        Raises AllModelsExhausted  -> quota / outage: stop run, do NOT save progress.
+        Raises ArticleSkipped      -> this article is bad (400 or broken JSON): skip it.
+        """
         last_err = None
+        bad_output = False
         for model in self.models:
             if model in self.exhausted:
                 continue
@@ -133,12 +149,17 @@ class GeminiJSONClient:
                         raise ValueError("Empty response from Gemini")
                     raw = re.sub(r"^```(?:json)?|```$", "", resp.text.strip(), flags=re.MULTILINE).strip()
                     return json.loads(raw)
+                except ValueError as e:  # empty text or json.JSONDecodeError (a ValueError subclass)
+                    last_err, bad_output = e, True
+                    print(f"[{model}] attempt {attempt + 1}/{self.max_tries} bad output: {e}")
                 except Exception as e:
                     last_err = e
                     code = getattr(e, "code", None)
                     print(f"[{model}] attempt {attempt + 1}/{self.max_tries} failed: {type(e).__name__} ({code})")
-                    if code in (400, 401, 403):
-                        raise  # wrong key / bad request: retrying will not help
+                    if code == 400:  # e.g. safety block for THIS article
+                        raise ArticleSkipped(f"request rejected (400): {e}") from e
+                    if code in (401, 403):
+                        raise  # wrong key: nothing will work, crash loudly
                     if code == 404:  # wrong model name
                         self.exhausted.add(model)
                         break
@@ -151,15 +172,16 @@ class GeminiJSONClient:
                         continue
                     if not last_try:
                         time.sleep(10 if code == 503 else 3)
+        if bad_output and not self.exhausted.issuperset(self.models):
+            raise ArticleSkipped(f"model returned unusable output: {last_err}") from last_err
         raise AllModelsExhausted(f"No model available. Exhausted: {sorted(self.exhausted)}") from last_err
-
 
 
 # ======================================================================
 # Quiz generation
 # ======================================================================
 class QuizGenerator:
-    """Generates facts + MCQs for an already verified article."""
+    """Generates facts + MCQs for an already classified article."""
 
     LETTERS = ["A", "B", "C", "D"]
 
@@ -197,12 +219,14 @@ class QuizGenerator:
             return None
         if any(not o for o in options) or len({o.lower() for o in options}) != 4:
             return None
-        if correct not in options:
+        # Gemini sometimes changes case/spacing of the answer: match case-insensitively
+        match = next((o for o in options if o.casefold() == correct.casefold()), None)
+        if match is None:
             return None
 
         random.shuffle(options)  # correct answer should not always sit at the same position
         letter_map = dict(zip(self.LETTERS, options, strict=True))
-        correct_letter = next(letter for letter, o in letter_map.items() if o == correct)
+        correct_letter = next(letter for letter, o in letter_map.items() if o == match)
 
         return {
             "fact": fact,
@@ -215,56 +239,89 @@ class QuizGenerator:
 
 
 def build_record(article: dict, quiz_and_fact: list[dict]) -> dict:
+    published = article.get("publish_date") or article.get("date")
     return {
         "id": article["id"],
-        "category": article["category"],
+        "category": CATEGORY_DISPLAY.get(article["category"], article["category"]),
         "title": article.get("title", ""),
         "source_url": article.get("source_url", ""),
+        # MySQL DATETIME: "2026-12-10 08:00:00+00:00" -> "2026-12-10 08:00:00"
+        "date": str(published)[:19].replace("T", " ") if published else None,
         "QuizAndFact": quiz_and_fact,
     }
 
 
+def append_jsonl(item: dict, path: Path = QUIZ_OUT_FILE) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(item, ensure_ascii=False, default=str) + "\n")
+
+
 # ======================================================================
-# Orchestration: ONE verified article at a time
+# Orchestration: ONE classified article at a time
 # ======================================================================
-def run_generator(verified_path: Path = VERIFIED_FILE, last_id: int = 0) -> list[dict]:
-    if not verified_path.exists():
-        print(f"{verified_path} not found. Run verify_categories.py first")
+def run_generator(
+    input_path: Path = INPUT_FILE,
+    last_id: int | None = None,
+    save_db: bool = False,
+    generator: QuizGenerator | None = None,
+) -> list[dict]:
+    if not input_path.exists():
+        print(f"{input_path} not found. Run run_classifier first")
         return []
+    if last_id is None:
+        last_id = last_gen_id()
 
-    generator = QuizGenerator(GeminiJSONClient())
-
-    with verified_path.open(encoding="utf-8") as f:
+    with input_path.open(encoding="utf-8") as f:
         articles = [json.loads(line) for line in f if line.strip()]
     new_articles = sorted((a for a in articles if a["id"] > last_id), key=lambda a: a["id"])
     if not new_articles:
-        print("No new verified articles")
+        print("No new classified articles")
         return []
 
+    generator = generator or QuizGenerator(GeminiJSONClient())
+    store_quiz = None
+    if save_db:
+        from news_quiz_app.storage.save_quizzes import store_quiz  # lazy: needs MySQL
+
     results = []
-    for article in new_articles:
+    for i, article in enumerate(new_articles):
         aid = article["id"]
         category = article["category"]
-
+        if category not in RELEVANT_CATEGORIES:  # Ads / Irrelevant: quiz nahi banta
+            save_new_gen_id(aid)
+            continue
         print(f"{aid} generating ({category})")
         paragraph = article["content"].strip()[:MAX_CHARS]
+
         try:
             quiz_and_fact = generator.generate(category, paragraph)
         except AllModelsExhausted:
             print("Saare models ka quota khatam, kal dobara chalao")
             break  # id save NAHI hogi, kal yahin se resume
+        except ArticleSkipped as e:
+            print(f"  skip article {aid}: {e}")
+            save_new_gen_id(aid)  # ek kharab article poori pipeline ko block na kare
+            continue
 
         if quiz_and_fact:
             record = build_record(article, quiz_and_fact)
+            if store_quiz:
+                store_quiz(record)  # DB pehle: fail ho to id save nahi hoga, agli run retry karegi
+            append_jsonl(record)
             results.append(record)
-            print(record)
+            print(f"  saved {len(quiz_and_fact)} quiz(zes)")
         else:
             print("  skip: no valid MCQs")
         save_new_gen_id(aid)  # har article ke baad progress save
-        time.sleep(SLEEP_BETWEEN_ARTICLES)
+        if i < len(new_articles) - 1:
+            time.sleep(SLEEP_BETWEEN_ARTICLES)
     return results
 
 
 if __name__ == "__main__":
-    out = run_generator(last_id=last_gen_id())
-    print(f"Done: {len(out)} quizzes generated")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--save-db", action="store_true", help="also write quizzes to MySQL")
+    args = ap.parse_args()
+    out = run_generator(save_db=args.save_db)
+    print(f"Done: {len(out)} articles with quizzes")
