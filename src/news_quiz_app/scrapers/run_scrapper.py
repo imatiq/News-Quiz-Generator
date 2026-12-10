@@ -101,7 +101,7 @@ def run_scrape():
 
         now = datetime.now(timezone.utc)
         recent = [a for a in articles
-                  if a.get("publish_date") and now - a["publish_date"] <= timedelta(hours=6)]
+                  if a.get("publish_date") and now - a["publish_date"] <= timedelta(hours=1)]
         log.info(recent)
 
         append_jsonl(recent)
@@ -115,13 +115,13 @@ if __name__ == "__main__":
     scheduler = BlockingScheduler(timezone="UTC")
     scheduler.add_job(
         run_scrape,
-        trigger=IntervalTrigger(hours=6),
+        trigger=IntervalTrigger(hours=1),
         next_run_time=datetime.now(timezone.utc),   # start hote hi pehla run
         max_instances=1,                            # overlap nahi hoga
         coalesce=True,                              # missed runs merge ho jayenge
         id="scrape_tribune",
     )
-    log.info("Scheduler started: every 6 hours. Ctrl+C to stop.")
+    log.info("Scheduler started: every 1 hours. Ctrl+C to stop.")
     try:
         scheduler.start()
     except (KeyboardInterrupt, SystemExit):

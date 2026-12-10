@@ -1,16 +1,17 @@
 """
-News Quiz pipeline: verify an article, then generate facts + MCQs with Gemini.
+Step 2: generate facts + one MCQ per fact, ONE article per call.
 
-Classes:
-  GeminiJSONClient : shared Gemini caller (model fallback, retries, quota tracking)
-  ArticleVerifier  : step 1, verifies ALL new articles in ONE prompt (news? category?)
-  QuizGenerator    : step 2, facts + one MCQ per fact, ONE article per call
+Reads   : ../Files/verified_articles.jsonl   (output of verify_categories.py)
+Tracks  : last_gen_id / save_new_gen_id from news_quiz_app.utils
 
 Setup:
     uv add google-genai python-dotenv
     .env:
         GEMINI_API_KEY=your-key
         GEMINI_MODELS=gemini-3.1-flash-lite,gemini-3.5-flash
+
+Run (after verify_categories.py):
+    python generate_quizzes.py
 """
 
 import json
@@ -25,42 +26,12 @@ from google import genai
 from google.genai import types
 
 from news_quiz_app.utils import last_gen_id, save_new_gen_id
+from verify_categories import VERIFIED_FILE
 
 load_dotenv(find_dotenv())
 
-ART_FILE = Path("../Files/scrapped_articles.jsonl")
-VALID_CATEGORIES = ["Political Affairs", "Current Affairs", "International Affairs"]
 MAX_CHARS = 5000  # article text sent to Gemini
-VERIFY_SNIPPET_CHARS = 1000  # per article, in the batch verify prompt (title + start of text)
-VERIFY_BATCH_MAX = 50  # safety cap: more articles than this are split into several prompts
 SLEEP_BETWEEN_ARTICLES = 9  # 1 call/article, 15 RPM -> at least 4s gap
-
-BATCH_VERIFY_PROMPT = """You are a strict news editor.
-For EACH article below, decide if it is usable news and decide its correct category.
-
-Allowed categories (use these exact names):
-- Political Affairs: government, parliament, parties, elections, politicians, policies, political court cases.
-- Current Affairs: important ongoing Pakistan domestic events (economy, security, social issues, disasters, public affairs).
-- International Affairs: foreign relations, other countries, global organisations, wars, treaties, world events.
-
-Steps for each article:
-1. Check that it is genuine news/analysis content with enough factual content to make quiz questions.
-   It must NOT be an advertisement, entertainment, sports, lifestyle, navigation text or boilerplate.
-   If it fails this, set "valid" to false.
-2. Pick the single best category from the three allowed categories, based on its content.
-   - If the assigned category is the best fit, keep it.
-   - If another allowed category fits better, use that one instead (reassign).
-   - If it fits none of the three allowed categories, set "valid" to false.
-
-Judge every article independently of the others.
-
-Articles:
-{articles}
-
-Reply ONLY with JSON. Return exactly one result per article, using the same ids as given:
-{{"results": [
-  {{"id": <article id>, "valid": true or false, "category": "<one of the three allowed categories, or null if valid is false>", "reason": "<short reason>"}}
-]}}"""
 
 GENERATE_PROMPT = """You are a quiz writer for a news-based Fact/Quiz app used by students preparing for
 competitive exams and by readers who want to stay informed.
@@ -128,8 +99,7 @@ def load_models(override=None) -> list[str]:
 
 
 # ======================================================================
-# Shared Gemini caller (one instance is shared by both classes below,
-# so the `exhausted` set is common and quota is tracked in one place)
+# Gemini caller for generation (model fallback, retries, quota tracking)
 # ======================================================================
 class GeminiJSONClient:
     def __init__(self, api_key: str | None = None, models=None, max_tries: int = 2):
@@ -183,72 +153,9 @@ class GeminiJSONClient:
         raise AllModelsExhausted(f"No model available. Exhausted: {sorted(self.exhausted)}") from last_err
 
 
-# ======================================================================
-# Class 1: verification (MANY articles, ONE prompt)
-# ======================================================================
-class ArticleVerifier:
-    """Verifies a whole list of articles in one Gemini call (title + start of text only)."""
-
-    def __init__(
-        self,
-        llm: GeminiJSONClient,
-        snippet_chars: int = VERIFY_SNIPPET_CHARS,
-        batch_max: int = VERIFY_BATCH_MAX,
-    ):
-        self.llm = llm
-        self.snippet_chars = snippet_chars
-        self.batch_max = batch_max
-        self.reasons: dict = {}  # article_id -> reason (for logs)
-
-    def verify_batch(self, articles: list[dict]) -> dict:
-        """Returns {article_id: final_category or None}. None means: ignore this article."""
-        verdicts: dict = {}
-        for i in range(0, len(articles), self.batch_max):
-            verdicts.update(self._verify_chunk(articles[i:i + self.batch_max]))
-        return verdicts
-
-    def _verify_chunk(self, chunk: list[dict]) -> dict:
-        verdicts = self._call(chunk)
-        missing = [a for a in chunk if a["id"] not in verdicts]
-        if missing:  # model skipped some articles: ask once more, only for those
-            verdicts.update(self._call(missing))
-        for a in chunk:
-            if a["id"] not in verdicts:
-                self.reasons[a["id"]] = "no verdict in response"
-                verdicts[a["id"]] = None
-        return verdicts
-
-    def _call(self, articles: list[dict]) -> dict:
-        block = "\n\n".join(self._format(a) for a in articles)
-        data = self.llm.ask(BATCH_VERIFY_PROMPT.format(articles=block))
-        results = data.get("results", []) if isinstance(data, dict) else []
-
-        wanted = {a["id"] for a in articles}
-        out = {}
-        for r in results:
-            if not isinstance(r, dict):
-                continue
-            try:
-                aid = int(r.get("id"))
-            except (TypeError, ValueError):
-                continue
-            if aid not in wanted:
-                continue
-            self.reasons[aid] = str(r.get("reason") or "")
-            category = str(r.get("category") or "").strip()
-            if r.get("valid", False) and category not in VALID_CATEGORIES:
-                self.reasons[aid] = f"invalid category: {category!r}"
-            out[aid] = category if (r.get("valid", False) and category in VALID_CATEGORIES) else None
-        return out
-
-    def _format(self, a: dict) -> str:
-        category = (a.get("Category") or a.get("category") or "Unclassified").strip()
-        text = (a.get("content") or "").strip()[: self.snippet_chars]
-        return f"### ID: {a['id']}\nAssigned category: {category}\nTitle: {a.get('title', '')}\nText: {text}"
-
 
 # ======================================================================
-# Class 2: quiz generation
+# Quiz generation
 # ======================================================================
 class QuizGenerator:
     """Generates facts + MCQs for an already verified article."""
@@ -306,51 +213,37 @@ class QuizGenerator:
         }
 
 
-# ======================================================================
-# Orchestration: phase 1 = verify ALL (1 call), phase 2 = generate ONE article at a time
-# ======================================================================
-def build_record(article: dict, category: str, quiz_and_fact: list[dict]) -> dict:
+def build_record(article: dict, quiz_and_fact: list[dict]) -> dict:
     return {
         "id": article["id"],
-        "category": category,
+        "category": article["category"],
         "title": article.get("title", ""),
         "source_url": article.get("source_url", ""),
         "QuizAndFact": quiz_and_fact,
     }
 
 
-def run_generator(art_path: Path, last_id: int = 0) -> list[dict]:
-    llm = GeminiJSONClient()
-    verifier = ArticleVerifier(llm)
-    generator = QuizGenerator(llm)
-
-    with art_path.open(encoding="utf-8") as f:
-        articles = [json.loads(line) for line in f if line.strip()]
-    new_articles = [a for a in articles if a["id"] > last_id]
-    if not new_articles:
-        print("No new articles")
+# ======================================================================
+# Orchestration: ONE verified article at a time
+# ======================================================================
+def run_generator(verified_path: Path = VERIFIED_FILE, last_id: int = 0) -> list[dict]:
+    if not verified_path.exists():
+        print(f"{verified_path} not found. Run verify_categories.py first")
         return []
 
-    # ---- Phase 1: verify everything in ONE prompt
-    candidates = [a for a in new_articles if (a.get("content") or "").strip()]
-    print(f"Phase 1: verifying {len(candidates)} articles in one prompt")
-    try:
-        verdicts = verifier.verify_batch(candidates)
-    except AllModelsExhausted:
-        print("Saare models ka quota khatam, kal dobara chalao")
-        return []  # nothing saved, next run starts from the same last_id
-    print(f"  valid: {sum(1 for v in verdicts.values() if v)} / {len(candidates)}")
+    generator = QuizGenerator(GeminiJSONClient())
 
-    # ---- Phase 2: generate quizzes one by one (in article order)
+    with verified_path.open(encoding="utf-8") as f:
+        articles = [json.loads(line) for line in f if line.strip()]
+    new_articles = sorted((a for a in articles if a["id"] > last_id), key=lambda a: a["id"])
+    if not new_articles:
+        print("No new verified articles")
+        return []
+
     results = []
     for article in new_articles:
         aid = article["id"]
-        category = verdicts.get(aid)
-
-        if not category:
-            print(f"{aid} skip: {verifier.reasons.get(aid) or 'empty content'}")
-            save_new_gen_id(aid)
-            continue
+        category = article["category"]
 
         print(f"{aid} generating ({category})")
         paragraph = article["content"].strip()[:MAX_CHARS]
@@ -358,15 +251,12 @@ def run_generator(art_path: Path, last_id: int = 0) -> list[dict]:
             quiz_and_fact = generator.generate(category, paragraph)
         except AllModelsExhausted:
             print("Saare models ka quota khatam, kal dobara chalao")
-            break  # id save NAHI hogi, kal yahin se resume (verify dobara hoga)
+            break  # id save NAHI hogi, kal yahin se resume
 
         if quiz_and_fact:
-            if quiz_and_fact:
-                record = build_record(article, category, quiz_and_fact)
-                results.append(record)
-                print(record)  # ab asal quiz print hogi
-            else:
-                print("  skip: no valid MCQs")
+            record = build_record(article, quiz_and_fact)
+            results.append(record)
+            print(record)
         else:
             print("  skip: no valid MCQs")
         save_new_gen_id(aid)  # har article ke baad progress save
@@ -375,5 +265,5 @@ def run_generator(art_path: Path, last_id: int = 0) -> list[dict]:
 
 
 if __name__ == "__main__":
-    out = run_generator(art_path=ART_FILE, last_id=last_gen_id())
+    out = run_generator(last_id=last_gen_id())
     print(f"Done: {len(out)} quizzes generated")

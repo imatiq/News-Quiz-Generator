@@ -32,6 +32,7 @@ dependencies = [
     "newspaper3k>=0.2.8",
     "lxml-html-clean>=0.4.7",
     "apscheduler>=3.11.3",
+    "httpx>=0.28.1",
 ]
 
 [tool.uv]

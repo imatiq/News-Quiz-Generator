@@ -2,7 +2,11 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
+
+from apscheduler.schedulers.blocking import BlockingScheduler
+from apscheduler.triggers.interval import IntervalTrigger
 
 from news_quiz_app.utils import last_classified_id,save_new_cls_id
 import ollama
@@ -168,3 +172,18 @@ def run_classifier() -> dict:
     return classified_articles
 
 run_classifier()
+# if __name__ == "__main__":
+#     scheduler = BlockingScheduler(timezone="UTC")
+#     scheduler.add_job(
+#         run_classifier,
+#         trigger=IntervalTrigger(minutes=70),
+#         next_run_time=datetime.now(timezone.utc),   # start hote hi pehla run
+#         max_instances=1,                            # overlap nahi hoga
+#         coalesce=True,                              # missed runs merge ho jayenge
+#         id="Classify Articles",
+#     )
+#     log.info("Scheduler started: every 1:10 hours. Ctrl+C to stop.")
+#     try:
+#         scheduler.start()
+#     except (KeyboardInterrupt, SystemExit):
+#         log.info("Scheduler stopped")
