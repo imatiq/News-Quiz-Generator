@@ -26,3 +26,8 @@ rejected_hashes.txt
 last_scraped*
 *.log
 .env
+
+# vector databases
+chroma_db/
+**/chroma/
+*.sqlite3
