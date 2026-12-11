@@ -39,7 +39,7 @@ CATEGORY_DISPLAY = {
 }
 
 MAX_CHARS = 5000  # article text sent to Gemini
-SLEEP_BETWEEN_ARTICLES = 5  # 1 call/article; 15 RPM needs >= 4s gap
+SLEEP_BETWEEN_ARTICLES = 6  # 1 call/article; 15 RPM needs >= 4s gap
 
 GENERATE_PROMPT = """You are a quiz writer for a news-based Fact/Quiz app used by students preparing for
 competitive exams and by readers who want to stay informed.
@@ -168,10 +168,10 @@ class GeminiJSONClient:
                         if last_try:
                             self.exhausted.add(model)  # still limited after waiting: treat as daily
                             break
-                        time.sleep(30)  # RPM resets within a minute
+                        time.sleep(60)  # RPM resets within a minute
                         continue
                     if not last_try:
-                        time.sleep(10 if code == 503 else 3)
+                        time.sleep(20 if code == 503 else 10)
         if bad_output and not self.exhausted.issuperset(self.models):
             raise ArticleSkipped(f"model returned unusable output: {last_err}") from last_err
         raise AllModelsExhausted(f"No model available. Exhausted: {sorted(self.exhausted)}") from last_err
@@ -292,6 +292,7 @@ def run_generator(
             save_new_gen_id(aid)
             continue
         print(f"{aid} generating ({category})")
+        time.sleep(2)
         paragraph = article["content"].strip()[:MAX_CHARS]
 
         try:
@@ -311,6 +312,7 @@ def run_generator(
             append_jsonl(record)
             results.append(record)
             print(f"  saved {len(quiz_and_fact)} quiz(zes)")
+            time.sleep(5)
         else:
             print("  skip: no valid MCQs")
         save_new_gen_id(aid)  # har article ke baad progress save
