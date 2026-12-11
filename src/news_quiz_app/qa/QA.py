@@ -19,7 +19,7 @@ You are a question-answering assistant that answers using ONLY the news articles
 3. Start directly with the answer. No introduction, preamble, or lead-in (e.g. "The following is a summary...", "Based on the context...").
 4. No closing remarks or extra commentary after the answer.
 5. Cite the source for every claim in this exact format:
-   Source: <full article URL> (<YYYY-MM-DD>)
+   Source: Source: <URL> (<Date>)
 6. Copy each URL exactly as it appears in the context. Never trim, shorten, or modify it.
 7. If the date is not in the context, write (date not available).
 8. If the question mentions a date or time, cite it exactly as the user wrote it.
@@ -37,13 +37,17 @@ You are a question-answering assistant that answers using ONLY the news articles
 
 
 def format_hit(h: dict) -> str:
-    return f"[{h['title']}] ({h['date']})\n{h['text']}\nSource: {h['source']}"
-
+    return (
+        f"Title: {h['title']}\n"
+        f"Date: {h['date']}\n"
+        f"URL: {h['source']}\n"
+        f"Text: {h['text']}"
+    )
 
 def ask(question, embedder, store, client, category=None, k=8):
     hits = store.search_text(embedder, question, k=k, category=category)
     if not hits:
-        return "No relevant articles found."
+        return "sorry! I don't have information about this.."
 
     top = hits[:5]
     context = "\n\n".join(format_hit(h) for h in top)

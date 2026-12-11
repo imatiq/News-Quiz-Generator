@@ -223,9 +223,10 @@ def run_verifier(art_path: Path = ART_FILE, out_path: Path = VERIFIED_FILE, last
             rec = {
                 "id": aid,
                 "category": category,
+                "publish_date": article.get("publish_date", ""),
                 "title": article.get("title", ""),
-                "source_url": article.get("source_url", ""),
                 "content": article["content"].strip(),
+                "source_url": article.get("source_url", ""),
             }
             with out_path.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")

@@ -4,7 +4,6 @@ from pathlib import Path
 import json
 
 headers = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64)"}
-
 def scrape_article(url,ID):
     resp = requests.get(url, headers=headers, timeout=15)
     if resp.status_code == 200:

@@ -39,19 +39,19 @@ def save_last_embedded_id(article_id: int) -> None:
     LAST_EMBEDDED_FILE.write_text(str(article_id))
 
 
+from datetime import datetime
+
 def to_article(rec: dict) -> SimpleNamespace:
-    """Builds the fields VectorStore.upsert_article needs from a verified_articles.jsonl record."""
-    published = datetime.now()
-    if rec.get("published_at"):
-        try:
-            published = datetime.fromisoformat(str(rec["published_at"]))
-        except ValueError:
-            pass
-    url = rec.get("source_url", "")
+    raw = rec.get("publish_date")
+    try:
+        published = datetime.fromisoformat(str(raw))
+    except (TypeError, ValueError):
+        published = datetime.now()   # date missing ya kharab ho to fallback
+
     return SimpleNamespace(
         id=rec["id"],
         title=rec.get("title", ""),
-        source=urlparse(url).netloc or "unknown",
+        source=rec.get("source_url", ""),
         category=rec.get("category", ""),
         published_at=published,
     )
