@@ -89,6 +89,8 @@ def run_scrape():
         seen = load_seen_urls()
         new_links = [u for u in links if u not in seen]          # sirf naye URLs
 
+
+        # =======================================Need Improvement====================================================
         articles = []
         for url in new_links:
             try:
@@ -100,9 +102,9 @@ def run_scrape():
                 log.warning("Failed %s -> %s", url, e)
 
         now = datetime.now(timezone.utc)
-        recent = [a for a in articles
-                  if a.get("publish_date") and now - a["publish_date"] <= timedelta(hours=1)]
+        recent = [a for a in articles if a.get("publish_date") and now - a["publish_date"] <= timedelta(hours=1)]
         log.info(recent)
+        # =============================================================================================
 
         append_jsonl(recent)
         log.info("Links: %d | New: %d | Saved: %d | Last 6h: %d",

@@ -2,6 +2,7 @@ from __future__ import annotations
 import hashlib
 from datetime import datetime
 from pydantic import BaseModel
+
 RELEVANT_CATEGORIES = {
     "Political affairs of Pakistan",
     "Current affairs of Pakistan",

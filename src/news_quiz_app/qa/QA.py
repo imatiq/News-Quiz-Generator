@@ -1,28 +1,43 @@
 # qa.py
 import os
 from google import genai
-from embedder import Embedder
-from vector_store import VectorStore
+from news_quiz_app.embeddings.embedder import Embedder
+from news_quiz_app.embeddings.vector_store import VectorStore
 import random
 
 
 import time
 from google.genai import errors as genai_errors
-QA_PROMPT = """Answer the question using ONLY the context below from Pakistani news articles.
-If the answer is not in the context, say "I don't know."
-Cite the source URL for each claim.
 
-Context:
+QA_PROMPT = """<role>
+You are a question-answering assistant that answers using ONLY the news articles given in <context>.
+</role>
+
+<rules>
+1. If the answer is not in the context, reply exactly: "sorry! I don't have information about this.."
+2. Do not use outside knowledge, assumptions, or guesses.
+3. Start directly with the answer. No introduction, preamble, or lead-in (e.g. "The following is a summary...", "Based on the context...").
+4. No closing remarks or extra commentary after the answer.
+5. Cite the source for every claim in this exact format:
+   Source: <full article URL> (<YYYY-MM-DD>)
+6. Copy each URL exactly as it appears in the context. Never trim, shorten, or modify it.
+7. If the date is not in the context, write (date not available).
+8. If the question mentions a date or time, cite it exactly as the user wrote it.
+</rules>
+
+<context>
 {context}
+</context>
 
-Question: {question}
+<question>
+{question}
+</question>
 
-Answer:"""
+<answer>"""
 
 
 def format_hit(h: dict) -> str:
     return f"[{h['title']}] ({h['date']})\n{h['text']}\nSource: {h['source']}"
-
 
 
 def ask(question, embedder, store, client, category=None, k=8):
