@@ -1,15 +1,14 @@
 """
-Step 2: generate facts + one MCQ per fact, ONE article per call.
+Step 4: generate facts + one MCQ per fact, ONE article per call.
 
-Reads   : src/news_quiz_app/Files/classified_articles.jsonl   (output of run_classifier)
-Writes  : src/news_quiz_app/Files/generated_quizzes.jsonl      (append, one record per article)
-          + MySQL (only with --save-db)
-Tracks  : src/news_quiz_app/Files/last_quiz_gen_id.json
-Only articles in the 3 relevant categories get quizzes; Ads / Irrelevant are skipped.
+Reads   : MySQL `articles` (saved by the verify step) that are newer than the saved progress
+Writes  : MySQL `facts`, `quizzes`, `quiz_options` (status 'draft')
+Tracks  : MySQL (highest article id with facts) + Files/last_quiz_gen_id.json (articles that gave no quiz)
+Only the 3 quiz-eligible categories are read; everything else never reaches this step.
 
-Run (after verify_categories.py):
-    uv run python -m news_quiz_app.generator.Quizgenerator
-    uv run python -m news_quiz_app.generator.Quizgenerator --save-db
+Run:
+    uv run python -m news_quiz_app.generator.generate_quizzes             # saves to MySQL
+    uv run python -m news_quiz_app.generator.generate_quizzes --no-save-db   # dry run, nothing saved
 """
 
 import argparse
@@ -18,20 +17,16 @@ import os
 import random
 import re
 import time
-from pathlib import Path
 
 from dotenv import find_dotenv, load_dotenv
 from google import genai
 from google.genai import types
-from news_quiz_app.models import RELEVANT_CATEGORIES
+
+from news_quiz_app.generator.get_articles import fetch_articles
+from news_quiz_app.generator.last_quiz_gen_id import get_id, save_id
+from news_quiz_app.models import RELEVANT_SLUGS, SLUG_NAMES
 
 load_dotenv(find_dotenv())
-# models.py names -> names used in output records and by storage.save_quizzes.CATEGORY_SLUGS
-CATEGORY_DISPLAY = {
-    "Political Pakistan": "Political Affairs",
-    "Current Pakistan": "Current Affairs",
-    "International Affairs": "International Affairs",
-}
 
 MAX_CHARS = 5000  # article text sent to Gemini
 SLEEP_BETWEEN_ARTICLES = 6  # 1 call/article; 15 RPM needs >= 4s gap
@@ -236,8 +231,9 @@ class QuizGenerator:
 def build_record(article: dict, quiz_and_fact: list[dict]) -> dict:
     published = article.get("publish_date") or article.get("date")
     return {
+        "article_id": article["id"],
         "id": article["id"],
-        "category": article["category"],          # already a DB slug
+        "category": article["category"],          # a DB slug: political / current-affairs-pk / international
         "title": article.get("title", ""),
         "source_url": article.get("source_url", ""),
         "date": str(published)[:19].replace("T", " ") if published else None,
@@ -246,68 +242,96 @@ def build_record(article: dict, quiz_and_fact: list[dict]) -> dict:
 
 
 # ======================================================================
-# Orchestration: ONE classified article at a time
+# Orchestration: ONE article at a time
 # ======================================================================
-from last_quiz_gen_id import get_id
-from get_articles import fetch_articles
 def run_generator(
-    save_db: bool = False,
+    save_db: bool = True,
     generator: QuizGenerator | None = None,
-):
-    last_id = get_id()
-    articles = fetch_articles(last_id)
-    generator = generator or QuizGenerator(GeminiJSONClient())
+    limit: int | None = None,
+) -> list[dict]:
+    """Make quizzes for every new article. Returns one record per article that got quizzes.
 
+    save_db=False is a dry run: nothing is saved and the progress does not move.
+    Progress moves after every article that was handled (saved, no quiz, or skipped), so no
+    article is sent to Gemini twice. It does NOT move when the quota is used up or MySQL fails:
+    the next run continues from that article.
+    """
+    articles = fetch_articles(get_id(), limit)
+    if not articles:
+        print("No new articles")
+        return []
+
+    generator = generator or QuizGenerator(GeminiJSONClient())
     store_quiz = None
     if save_db:
         from news_quiz_app.storage.save_quizzes import store_quiz
 
-    results = []
+    results: list[dict] = []
     for i, article in enumerate(articles):
-        aid = article["id"]
-        category = article["category"]
-        if category not in RELEVANT_CATEGORIES:
-            print(f"  skip article {aid}: category {category!r} not relevant")
+        aid, slug = article["id"], article["category"]
+        if slug not in RELEVANT_SLUGS:
+            print(f"  skip article {aid}: category {slug!r} is not used for quizzes")
+            if save_db:
+                save_id(aid)
             continue
 
-        print(f"[{i+1}/{len(articles)}] {aid} generating ({category})")
-        time.sleep(2)
-        paragraph = article["content"].strip()[:MAX_CHARS]
+        paragraph = (article.get("content") or "").strip()[:MAX_CHARS]
+        if not paragraph:
+            print(f"  skip article {aid}: empty content")
+            if save_db:
+                save_id(aid)
+            continue
 
+        print(f"[{i + 1}/{len(articles)}] {aid} generating ({SLUG_NAMES[slug]})")
         try:
-            quiz_and_fact = generator.generate(category, paragraph)
+            quiz_and_fact = generator.generate(SLUG_NAMES[slug], paragraph)
         except AllModelsExhausted:
-            print("Saare models ka quota khatam, kal dobara chalao")
-            break
+            print("All models are out of quota, run again later (progress is saved)")
+            break  # progress NOT moved: the next run restarts at this article
         except ArticleSkipped as e:
             print(f"  skip article {aid}: {e}")
+            if save_db:
+                save_id(aid)  # one bad article must not block the pipeline
             continue
 
-        if not quiz_and_fact:
+        if quiz_and_fact:
+            record = build_record(article, quiz_and_fact)
+            if store_quiz:
+                try:
+                    saved = store_quiz(record)
+                except ValueError as e:  # problem with this record: retrying would fail the same way
+                    print(f"  skip article {aid}: {e}")
+                    save_id(aid)
+                    continue
+                except Exception as e:  # MySQL down etc.: stop, retry this article next run
+                    print(f"  DB FAILED for article {aid}: {type(e).__name__}: {e}")
+                    break
+                if saved == 0:  # every MCQ had a bad shape
+                    print(f"  skip article {aid}: no MCQ could be saved")
+                    save_id(aid)
+                    continue
+                print(f"  DB: saved {saved} fact+quiz pair(s) for article {aid}")
+            results.append(record)
+        else:
             print(f"  skip article {aid}: no valid MCQs")
+
+        if save_db:
+            save_id(aid)
+        if i < len(articles) - 1:
             time.sleep(SLEEP_BETWEEN_ARTICLES)
-            continue
-
-        record = build_record(article, quiz_and_fact)
-
-        if store_quiz:
-            try:
-                n = store_quiz(record)
-                print(f"  DB: saved {n} fact+quiz pair(s) for article {aid}")
-            except Exception as e:
-                print(f"  DB FAILED for article {aid}: {type(e).__name__}: {e}")
-                # don't advance cursor; next run retries this article
-                break
-        results.append(record)
-        print(f"  saved {len(quiz_and_fact)} quiz(zes)")
-        time.sleep(5)
-
-
     return results
 
-if __name__ == "__main__":
+
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--save-db", action="store_true", help="also write quizzes to MySQL")
-    args = ap.parse_args()
-    out = run_generator(save_db=args.save_db)
+    ap.add_argument("--no-save-db", action="store_true", help="dry run: do not write to MySQL")
+    ap.add_argument("--save-db", action="store_true", help="(default, kept for old commands)")
+    ap.add_argument("--limit", type=int, default=None, help="process at most this many articles")
+    args = ap.parse_args(argv)
+    out = run_generator(save_db=not args.no_save_db, limit=args.limit)
     print(f"Done: {len(out)} articles with quizzes")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

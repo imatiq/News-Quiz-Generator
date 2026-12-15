@@ -4,7 +4,7 @@ News Quiz pipeline: every step runs on its own and a failure never stops the nex
     1. scrape    -> Files/scrapped_articles.jsonl
     2. classify  -> Files/classified_articles.jsonl
     3. verify    -> Files/verified_articles.jsonl
-    4. quiz      -> Files/generated_quizzes.jsonl   (+ MySQL with --save-db)
+    4. quiz      -> MySQL (facts, quizzes, quiz_options) from the articles the verify step saved
     5. embed     -> Chroma (CHROMA_PATH)
     (APIs are added later)
 
@@ -15,7 +15,7 @@ Run from the project root OR from src (both work):
     python -m news_quiz_app.main                          # run all steps once
     python -m news_quiz_app.main --only classify verify   # run only these steps
     python -m news_quiz_app.main --skip scrape            # run all except these
-    python -m news_quiz_app.main --save-db                # quiz step also writes to MySQL
+    python -m news_quiz_app.main --no-save-db             # quiz step dry run: nothing is saved to MySQL
     python -m news_quiz_app.main --schedule               # every step on its OWN timer, forever
     python -m news_quiz_app.main --schedule --every scrape=30 quiz=120   # change some intervals (minutes)
 """
@@ -31,7 +31,6 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
-from news_quiz_app.embeddings import embedd_articles as ea  # noqa: E402
 
 # ---------------------------------------------------------------- paths
 PKG_DIR = Path(__file__).resolve().parent            # src/news_quiz_app
@@ -81,10 +80,10 @@ def step_verify(opts) -> None:
     run_verifier(last_id=last_verified_id())
 
 
-def step_quiz(opts) -> None:
-    from news_quiz_app.generator.Quizgenerator import run_generator
+def step_quiz(opts) -> int:
+    from news_quiz_app.generator.generate_quizzes import run_generator
 
-    run_generator(save_db=opts.save_db)
+    return len(run_generator(save_db=not opts.no_save_db))  # articles that got quizzes
 
 
 def step_embed(opts) -> int:
@@ -92,6 +91,7 @@ def step_embed(opts) -> int:
     emb_dir = str(PKG_DIR / "embeddings")
     if emb_dir not in sys.path:
         sys.path.insert(0, emb_dir)
+    from news_quiz_app.embeddings import embedd_articles as ea
     from news_quiz_app.embeddings.vector_store import VectorStore
 
     # Pass the store explicitly: VectorStore() without a path imports config.db_config (opens MySQL)
@@ -111,7 +111,7 @@ STEPS: list[Step] = [
     Step("scrape", step_scrape, needs=None, output=FILES / "scrapped_articles.jsonl"),
     Step("classify", step_classify, needs=FILES / "scrapped_articles.jsonl", output=FILES / "classified_articles.jsonl"),
     Step("verify", step_verify, needs=FILES / "classified_articles.jsonl", output=FILES / "verified_articles.jsonl"),
-    Step("quiz", step_quiz, needs=FILES / "classified_articles.jsonl", output=FILES / "generated_quizzes.jsonl"),
+    Step("quiz", step_quiz, needs=None, output=None),     # reads MySQL, returns the number of articles
     Step("embed", step_embed, needs=FILES / "verified_articles.jsonl", output=None),
 ]
 
@@ -149,8 +149,7 @@ def run_step(step: Step, opts) -> Result:
     except KeyboardInterrupt:
         raise                                        # Ctrl+C stops everything on purpose
     except BaseException as e:                       # includes SystemExit: one step must never kill the rest
-        log.error("[%s] FAILED: %s: %s", step.name, type(e).__name__, e)
-        log.debug(traceback.format_exc())
+        log.error("[%s] FAILED: %s: %s\n%s", step.name, type(e).__name__, e, traceback.format_exc())
         return Result(step.name, "FAILED", time.time() - t0, note=f"{type(e).__name__}: {e}"[:120])
 
     new = (count_lines(step.output) - before) if step.output else (ret if isinstance(ret, int) else None)
@@ -244,7 +243,8 @@ def parse_args(argv=None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="News Quiz pipeline")
     p.add_argument("--only", nargs="+", choices=names, help="run only these steps")
     p.add_argument("--skip", nargs="+", choices=names, help="do not run these steps")
-    p.add_argument("--save-db", action="store_true", help="quiz step also saves to MySQL")
+    p.add_argument("--save-db", action="store_true", help="(default now, kept for old commands)")
+    p.add_argument("--no-save-db", action="store_true", help="quiz step dry run: do not write to MySQL")
     p.add_argument("--schedule", action="store_true", help="run every step on its own timer (forever)")
     p.add_argument("--every", nargs="+", metavar="STEP=MIN", help="with --schedule: override intervals, e.g. scrape=30 quiz=120")
     return p.parse_args(argv)
