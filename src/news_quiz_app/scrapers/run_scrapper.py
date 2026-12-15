@@ -65,6 +65,7 @@ def append_jsonl(items, path=OUT_FILE):
         for item in items:
             f.write(json.dumps(item, ensure_ascii=False, default=str) + "\n")
 
+
 FILE = Path("../Files/last_scraped_id.json")
 def last_scraped_id():
     if not FILE.exists():                      # pehli run: file nahi hoti

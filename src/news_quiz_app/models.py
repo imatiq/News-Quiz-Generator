@@ -4,9 +4,9 @@ from datetime import datetime
 from pydantic import BaseModel
 
 RELEVANT_CATEGORIES = {
-    "Political affairs of Pakistan",
-    "Current affairs of Pakistan",
-    "International affairs",
+    "Political Affairs",
+    "Current Affairs",
+    "International Affairs",
 }
 
 ALL_CATEGORIES = ["Ads", *sorted(RELEVANT_CATEGORIES), "Irrelevant"]

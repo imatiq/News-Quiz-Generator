@@ -8,9 +8,8 @@ from contextlib import contextmanager
 
 import mysql.connector
 
-from config import db_config
+from config.db_config import MYSQL
 from news_quiz_app.models import Article, QuizBundle
-
 
 def _h(text: str) -> str:
     return hashlib.sha1(re.sub(r"\s+", " ", text).strip().lower().encode()).hexdigest()
@@ -19,7 +18,7 @@ def _h(text: str) -> str:
 class Repository:
     @contextmanager
     def _conn(self):
-        conn = mysql.connector.connect(**db_config.MYSQL)
+        conn = mysql.connector.connect(MYSQL())
         try:
             yield conn
             conn.commit()
@@ -29,18 +28,17 @@ class Repository:
         finally:
             conn.close()
 
-    def upsert_article(self, a: Article) -> tuple[int, str]:
+    def insert_article(self, a: Article) -> tuple[int, str]:
         with self._conn() as conn:
             cur = conn.cursor()
-            cur.execute("SELECT id, status FROM articles WHERE url=%s", (a.url,))
             row = cur.fetchone()
             if row:
                 return row[0], row[1]
             cur.execute(
-                "INSERT INTO articles (url,title,source,published_at) VALUES (%s,%s,%s,%s)",
-                (a.url, a.title, a.source, a.published_at),
+                "INSERT INTO articles (url,title,source,published_at,content) VALUES (%s,%s,%s,%s)",
+                (a.url, a.title, a.source, a.published_at,a.content),
             )
-            return cur.lastrowid, "listed"
+            return cur.lastrowid, f"listed"
 
     def get_article(self, article_id: int) -> Article:
         with self._conn() as conn:

@@ -27,6 +27,7 @@ from types import SimpleNamespace
 
 import httpx
 from dotenv import find_dotenv, load_dotenv
+from  news_quiz_app.storage.insert_article import insert_article_in_db
 
 load_dotenv(find_dotenv())
 
@@ -216,7 +217,7 @@ def run_verifier(art_path: Path = ART_FILE, out_path: Path = VERIFIED_FILE, last
         try:
             category = verifier.verify(article)
         except QuotaExhausted:
-            print("Quota khatam, kal dobara chalao (progress save hai)")
+            print("Quota's exhausted, run it again tomorrow (progress is saved).")
             break
 
         if category:
@@ -228,6 +229,8 @@ def run_verifier(art_path: Path = ART_FILE, out_path: Path = VERIFIED_FILE, last
                 "content": article["content"].strip(),
                 "source_url": article.get("source_url", ""),
             }
+            insert_article_in_db(rec)
+
             with out_path.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             verified.append(rec)
