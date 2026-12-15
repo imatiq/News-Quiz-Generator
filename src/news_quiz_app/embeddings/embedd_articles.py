@@ -18,10 +18,9 @@ from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import urlparse
-
-from chunker import chunk_text
-from embedder import Embedder, EmbeddingsExhausted
-from vector_store import VectorStore
+from news_quiz_app.embeddings.chunker import chunk_text
+from news_quiz_app.embeddings.embedder import Embedder, EmbeddingsExhausted
+from news_quiz_app.embeddings.vector_store import VectorStore
 
 VERIFIED_FILE = Path("../Files/verified_articles.jsonl")
 LAST_EMBEDDED_FILE = Path("../Files/last_embedded_id.txt")

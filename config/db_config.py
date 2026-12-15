@@ -10,6 +10,7 @@ conn = mysql.connector.connect(
     database=os.getenv("DB_NAME"),
 )
 
+
 OLLAMA_CLASSIFIER_MODEL = os.getenv("OLLAMA_CLASSIFIER_MODEL", "llama3")
 OLLAMA_QA_MODEL = os.getenv("OLLAMA_QA_MODEL", "llama3")
 OLLAMA_EMBED_MODEL = os.getenv("OLLAMA_EMBED_MODEL", "nomic-embed-text")
