@@ -59,19 +59,19 @@ def step_scrape(opts) -> None:
 
 
 def step_classify(opts) -> None:
-    from classifier import run_classifier
+    from classifier.run_classifier import run_classifier
 
     run_classifier()
 
 
 def step_verify(opts) -> None:
-    from classifier import run_verifier
+    from classifier.verify_categories import run_verifier
 
     run_verifier()
 
 
 def step_quiz(opts) -> None:
-    from generator import run_generator
+    from generator.Quizgenerator import run_generator
 
     run_generator()
 
