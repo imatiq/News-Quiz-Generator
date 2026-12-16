@@ -1,6 +1,6 @@
 import json
 
-from news_quiz_app.generator.quiz_generator import quizGenerator
+from generator import quizGenerator
 
 qg = quizGenerator()
 item = {

@@ -8,12 +8,12 @@ from pathlib import Path
 import mysql.connector
 import pytest
 
-from news_quiz_app import utils
-from news_quiz_app.generator import generate_quizzes as gq
-from news_quiz_app.generator import get_articles, last_quiz_gen_id
-from news_quiz_app.models import category_slug
-from news_quiz_app.storage import save_quizzes
-from news_quiz_app.storage.insert_article import insert_article_in_db
+from src import utils
+from generator import generate_quizzes as gq
+from generator import get_articles, last_quiz_gen_id
+from src import category_slug
+from storage import save_quizzes
+from storage import insert_article_in_db
 
 ROOT = Path(__file__).resolve().parents[1]
 TEST_DB = "news_quiz_test"
@@ -317,7 +317,7 @@ def test_dry_run_saves_nothing_and_keeps_progress():
 def test_main_imports_cleanly_and_runs_the_new_generator(monkeypatch):
     for name in [m for m in sys.modules if "embedd_articles" in m]:
         del sys.modules[name]
-    from news_quiz_app import main
+    from src import main
     assert not any("embedd_articles" in m for m in sys.modules), "embeddings must load inside step_embed"
 
     quiz_step = next(s for s in main.STEPS if s.name == "quiz")

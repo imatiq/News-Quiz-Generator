@@ -9,8 +9,8 @@ import csv
 import time
 from collections import defaultdict
 
-from news_quiz_app.classifier.title_classifier import ADS, CUR, INTL, IRR, POL, TitleClassifier
-from news_quiz_app.models import ALL_CATEGORIES, RELEVANT_CATEGORIES
+from classifier import ADS, CUR, INTL, IRR, POL, TitleClassifier
+from src import ALL_CATEGORIES, RELEVANT_CATEGORIES
 
 # expected may be one label or a tuple of acceptable labels (for genuinely ambiguous headlines)
 SAMPLES = [
