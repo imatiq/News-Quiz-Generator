@@ -1,7 +1,6 @@
 from fastapi import APIRouter, HTTPException
 from api.deps import db_session
 from api.controllers.progress import user_progress
-from api.controllers.progress import attempt_summary
 
 
 router = APIRouter(prefix="/api/users", tags=["progress"])
@@ -13,12 +12,4 @@ def progress(user_id: int):
         data = user_progress(cur, user_id)
     if data is None:
         raise HTTPException(404, "User not found")
-    return data
-
-@router.get("/api/summary/{attempt_id}")
-def summary(attempt_id: int, user_id: int):
-    with db_session() as cur:
-        data = attempt_summary(cur, attempt_id, user_id)
-    if data is None:
-        raise HTTPException(status_code=404, detail="Attempt not found")
     return data

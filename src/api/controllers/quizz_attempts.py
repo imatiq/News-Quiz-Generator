@@ -40,6 +40,12 @@ def attempt_quiz(cur, user_id: int, answers: list[dict], slug: str | None = None
     if cur.fetchone() is None:
         raise ValueError(f"User {user_id} not found")
 
+    marks = ",".join(["%s"] * len(quiz_ids))
+    cur.execute(f"SELECT id FROM quizzes WHERE id IN ({marks})", quiz_ids)
+    missing = set(quiz_ids) - {row[0] for row in cur.fetchall()}
+    if missing:
+        raise ValueError(f"Quiz not found: {sorted(missing)}")
+
     # Chuney hue options ki asliyat check karein (sahi quiz ka hai ya nahi, sahi hai ya nahi)
     option_ids = [a["option_id"] for a in answers if a.get("option_id") is not None]
     options: dict[int, tuple[int, bool]] = {}

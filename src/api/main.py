@@ -8,7 +8,7 @@ from api.deps import db_session
 from api.routers import attempts, categories, facts, progress, quizzes, users
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[3]   # src/news_quiz_app/api/main.py -> project root
+PROJECT_ROOT = Path(__file__).resolve().parents[2]   # src/api/main.py -> project root
 
 app = FastAPI(title="News Quiz API")
 
@@ -56,4 +56,4 @@ def health_db():
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("news_quiz_app.api.main:app", host="127.0.0.1", port=8000, reload=True)
+    uvicorn.run("api.main:app", host="127.0.0.1", port=8000, reload=True)

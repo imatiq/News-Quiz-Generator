@@ -97,8 +97,8 @@ def save_article(cur, *, url: str, title: str, content: str,
 # --------------------------------------------------------------------------- #
 # facts
 # --------------------------------------------------------------------------- #
-def save_facts(cur, *, article_id: int, fact_text: str, slug: str,
-               created_at=None) -> int:
+def save_facts(cur, *, article_id: int | None, fact_text: str, slug: str,
+               created_at=None, source_url: str | None = None) -> int:
     """Insert fact; if content_hash already exists, return its id."""
     fact_text = fact_text.strip()
     content_hash = _sha256(fact_text.lower())
@@ -111,8 +111,8 @@ def save_facts(cur, *, article_id: int, fact_text: str, slug: str,
     cur.execute(
         """
         INSERT INTO facts
-            (article_id, category_id, fact_text, content_hash, created_at)
-        VALUES (%s, %s, %s, %s, COALESCE(%s, NOW()))
+            (article_id, category_id, fact_text, content_hash, created_at, source_url)
+        VALUES (%s, %s, %s, %s, COALESCE(%s, NOW()), %s)
         """,
         (
             article_id,
@@ -120,6 +120,7 @@ def save_facts(cur, *, article_id: int, fact_text: str, slug: str,
             fact_text,
             content_hash,
             _parse_dt(created_at),
+            source_url,
         ),
     )
     return cur.lastrowid
@@ -137,7 +138,7 @@ def save_quizzes(cur, *, fact_id: int, slug: str, question: str,
     question = question.strip()
 
     cur.execute(
-        "SELECT id FROM quizzes WHERE fact_id = %s AND question = %s",
+        "SELECT id FROM quizzes WHERE fact_id <=> %s AND question = %s",
         (fact_id, question),
     )
     row = cur.fetchone()

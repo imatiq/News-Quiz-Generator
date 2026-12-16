@@ -80,12 +80,13 @@ def attempt_summary(cur, attempt_id: int, user_id: int) -> dict | None:
 
     cur.execute(
         "SELECT q.question, so.text, co.text, aa.is_correct, "
-        "       aa.time_taken_sec, f.fact_text, f.source_url "
+        "       aa.time_taken_sec, f.fact_text, COALESCE(f.source_url, ar.url) "
         "FROM attempt_answers aa "
         "JOIN quizzes q ON q.id = aa.quiz_id "
         "LEFT JOIN quiz_options so ON so.id = aa.selected_option_id "
         "LEFT JOIN quiz_options co ON co.quiz_id = q.id AND co.is_correct = 1 "
         "LEFT JOIN facts f ON f.id = q.fact_id "
+        "LEFT JOIN articles ar ON ar.id = f.article_id "
         "WHERE aa.attempt_id = %s ORDER BY aa.id",
         (attempt_id,),
     )
