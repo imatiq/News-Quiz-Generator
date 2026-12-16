@@ -1,8 +1,6 @@
 from __future__ import annotations
-
 import hashlib
 from datetime import datetime
-
 from pydantic import BaseModel
 
 RELEVANT_CATEGORIES = {
@@ -10,30 +8,6 @@ RELEVANT_CATEGORIES = {
     "Current Affairs",
     "International Affairs",
 }
-
-# display name <-> categories.slug in MySQL (the single place that knows both)
-CATEGORY_SLUGS = {
-    "Political Affairs": "political",
-    "Current Affairs": "current-affairs-pk",
-    "International Affairs": "international",
-}
-SLUG_NAMES = {
-    "political": "Political Affairs of Pakistan",
-    "current-affairs-pk": "Current Affairs of Pakistan",
-    "international": "International Affairs",
-}
-RELEVANT_SLUGS = set(SLUG_NAMES)
-
-
-def category_slug(name: str | None) -> str:
-    """'Political Affairs' / 'Political affairs of Pakistan' / 'political' -> 'political'.
-    Raises ValueError for anything else (Ads, Irrelevant, typos)."""
-    key = (name or "").strip().lower()
-    for display, slug in CATEGORY_SLUGS.items():
-        if key in (slug, display.lower(), SLUG_NAMES[slug].lower()):
-            return slug
-    raise ValueError(f"Unknown category: {name!r}")
-
 
 ALL_CATEGORIES = ["Ads", *sorted(RELEVANT_CATEGORIES), "Irrelevant"]
 

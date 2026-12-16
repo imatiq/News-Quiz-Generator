@@ -5,9 +5,9 @@ Per article, ONE call with 2 questions (zero output tokens, calibrated probabili
   - is_news  (yes/no)  : usable news with enough facts for quiz questions?
   - category (choice)  : political / current / international / other
 
-Reads   : ../Files/classified_articles.jsonl
-Writes  : ../Files/verified_articles.jsonl   (only valid articles, with final category)
-Tracks  : ../Files/last_verified_id.txt      (progress is saved after every article)
+Reads   : articles that finished classification (table pipeline_articles)
+Writes  : valid articles to the `articles` table, final category to pipeline_articles
+Tracks  : table article_stages, stage 'verify'
 
 Setup:
     uv add httpx python-dotenv     (calls the REST endpoint directly, so the google-genai version does not matter)
@@ -16,24 +16,20 @@ Setup:
         GEMINI_DECISION_MODEL=gemini-decision-1   (optional, this is the default)
 
 Run:
-    python verify_categories.py
+    python -m news_quiz_app.classifier.verify_categories
 """
 
-import json
 import os
 import time
-from pathlib import Path
 from types import SimpleNamespace
 
 import httpx
 from dotenv import find_dotenv, load_dotenv
-from  news_quiz_app.storage.insert_article import insert_article_in_db
+from config.db_config import _conn
+from news_quiz_app.storage import tracking
+from news_quiz_app.storage.save_quizzes import save_article
 
 load_dotenv(find_dotenv())
-
-ART_FILE = Path("../Files/classified_articles.jsonl")
-VERIFIED_FILE = Path("../Files/verified_articles.jsonl")
-LAST_VERIFIED_FILE = Path("../Files/last_verified_id.txt")
 
 DECISION_MODEL = os.getenv("GEMINI_DECISION_MODEL", "gemini-decision-1")
 VERIFY_CHARS = 2000  # title + start of article text sent to the model
@@ -182,67 +178,51 @@ class ArticleVerifier:
 
 
 # ======================================================================
-# Progress tracking for this step
-# ======================================================================
-def last_verified_id() -> int:
-    try:
-        return int(LAST_VERIFIED_FILE.read_text().strip())
-    except (FileNotFoundError, ValueError):
-        return 0
-
-
-def save_last_verified_id(article_id: int) -> None:
-    LAST_VERIFIED_FILE.parent.mkdir(parents=True, exist_ok=True)
-    LAST_VERIFIED_FILE.write_text(str(article_id))
-
-
-# ======================================================================
 # Orchestration
 # ======================================================================
-def run_verifier(art_path: Path = ART_FILE, out_path: Path = VERIFIED_FILE, last_id: int = 0) -> list[dict]:
-    verifier = ArticleVerifier(DecisionClient())
-
-    with art_path.open(encoding="utf-8") as f:
-        articles = [json.loads(line) for line in f if line.strip()]
-    new_articles = sorted((a for a in articles if a["id"] > last_id), key=lambda a: a["id"])
-    if not new_articles:
+def run_verifier() -> list[dict]:
+    articles = tracking.pending("verify")
+    if not articles:
         print("No new articles")
         return []
 
-    print(f"Verifying {len(new_articles)} articles with {DECISION_MODEL}")
-    out_path.parent.mkdir(parents=True, exist_ok=True)
+    verifier = ArticleVerifier(DecisionClient())
+    print(f"Verifying {len(articles)} articles with {DECISION_MODEL}")
     verified = []
-    for article in new_articles:
+    for article in articles:
         aid = article["id"]
         try:
             category = verifier.verify(article)
+            if category:
+                with _conn() as conn:  # idempotent: same url/content returns the old row
+                    save_article(
+                        conn.cursor(buffered=True),
+                        url=article["source_url"],
+                        title=article["title"],
+                        content=article["content"].strip(),
+                        slug=category,
+                        published_at=article["publish_date"],
+                    )
+                tracking.set_final_category(aid, category)
+                tracking.mark(aid, "verify", "done", verifier.reasons[aid])
+                verified.append({**article, "category": category})
+                print(f"{aid} valid ({category}) | {verifier.reasons[aid]}")
+            else:
+                tracking.mark(aid, "verify", "skipped", verifier.reasons.get(aid))
+                print(f"{aid} skip: {verifier.reasons.get(aid)}")
         except QuotaExhausted:
             print("Quota's exhausted, run it again tomorrow (progress is saved).")
             break
-
-        if category:
-            rec = {
-                "id": aid,
-                "category": category,
-                "publish_date": article.get("publish_date", ""),
-                "title": article.get("title", ""),
-                "content": article["content"].strip(),
-                "source_url": article.get("source_url", ""),
-            }
-            insert_article_in_db(rec)
-
-            with out_path.open("a", encoding="utf-8") as f:
-                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            verified.append(rec)
-            print(f"{aid} valid ({category}) | {verifier.reasons[aid]}")
-        else:
-            print(f"{aid} skip: {verifier.reasons.get(aid)}")
-
-        save_last_verified_id(aid)  # har article ke baad progress save
+        except httpx.TransportError:
+            raise  # network problem: nothing is wrong with the article
+        except Exception as e:
+            if getattr(e, "code", None) in (401, 403, 404):
+                raise  # wrong key / model name
+            tracking.mark(aid, "verify", "failed", f"{type(e).__name__}: {e}")
+            print(f"{aid} failed: {e}")
         time.sleep(SLEEP_BETWEEN_CALLS)
     return verified
 
 
 if __name__ == "__main__":
-    out = run_verifier(last_id=last_verified_id())
-    print(f"Done: {len(out)} articles verified -> {VERIFIED_FILE}")
+    print(f"Done: {len(run_verifier())} articles verified")

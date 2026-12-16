@@ -31,3 +31,4 @@ last_scraped*
 chroma_db/
 **/chroma/
 *.sqlite3
+src/news_quiz_app/Files/

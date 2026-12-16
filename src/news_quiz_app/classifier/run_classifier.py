@@ -6,54 +6,40 @@ Run:  uv run python -m news_quiz_app.classifier.run_classifier
 from __future__ import annotations
 
 import argparse
-import json
 import logging
 from datetime import datetime, timezone
-from pathlib import Path
 
 from news_quiz_app.classifier.title_classifier import TitleClassifier
-from news_quiz_app.utils import DATA_DIR, last_classified_id, save_new_cls_id
+from news_quiz_app.storage import tracking
 
 log = logging.getLogger(__name__)
 
-ART_FILE = DATA_DIR / "scrapped_articles.jsonl"
-CLS_OUT_FILE = DATA_DIR / "classified_articles.jsonl"
-
-
-def append_jsonl(item: dict, path: Path = CLS_OUT_FILE) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(item, ensure_ascii=False, default=str) + "\n")
-
 
 def run_classifier() -> dict[int, dict]:
-    if not ART_FILE.exists():
-        log.warning("%s not found. Run the scraper first", ART_FILE)
+    articles = tracking.pending("classify")
+    if not articles:
+        log.info("No new articles to classify")
         return {}
 
-    last_id = last_classified_id()
     classifier = TitleClassifier()  # ek hi baar banao
-
-    with ART_FILE.open(encoding="utf-8") as f:
-        articles = [json.loads(line) for line in f if line.strip()]
-    articles.sort(key=lambda a: a["id"])
 
     done: dict[int, dict] = {}
     for article in articles:
-        if article["id"] <= last_id:
-            continue
+        aid = article["id"]
         try:
             result = classifier.classify(article["title"])
-        except Exception:
-            log.exception("classify failed for id=%s, will resume from here next run", article["id"])
-            break  # ID save nahi hota, agli run yahin se resume
+        except ConnectionError:
+            log.error("Ollama is not reachable, will resume next run")
+            break  # article pending rehta hai
+        except Exception as e:
+            log.exception("classify failed for id=%s", aid)
+            tracking.mark(aid, "classify", "failed", f"{type(e).__name__}: {e}")
+            continue
 
-        # BUG FIX: pehle poora ClassResult object save ho raha tha (json mein repr string ban jata tha)
-        record = {**article, "category": result.category, "confidence": result.confidence}
-        append_jsonl(record)                    # 1) pehle article save
-        save_new_cls_id(article["id"])          # 2) phir progress ID
-        done[article["id"]] = record
-        log.info("id=%s -> %s (%.2f)", article["id"], result.category, result.confidence)
+        tracking.set_category(aid, result.category, result.confidence)
+        tracking.mark(aid, "classify", "done")
+        done[aid] = {**article, "category": result.category, "confidence": result.confidence}
+        log.info("id=%s -> %s (%.2f)", aid, result.category, result.confidence)
 
     return done
 

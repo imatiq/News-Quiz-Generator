@@ -1,4 +1,4 @@
-USE mydb;
+USE Quizzes;
 
 -- Purani non-relevant categories hata dein
 DELETE FROM categories WHERE slug IN ('ads', 'irrelevant');

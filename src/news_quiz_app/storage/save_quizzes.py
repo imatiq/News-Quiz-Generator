@@ -1,94 +1,95 @@
-"""Save articles, facts, quizzes and options to MySQL.
-
-store_quiz(record) is what the generator calls: it saves ONE article's facts + quizzes + options in
-a single transaction (all or nothing) and returns how many fact+quiz pairs were saved.
-Every function takes a cursor, so you decide the transaction.
-"""
-from __future__ import annotations
-
 import hashlib
-import re
+import os
 from datetime import datetime, timezone
 
-from config.db_config import MYSQL
-from news_quiz_app.models import category_slug
+import mysql.connector
+from dotenv import load_dotenv
 
-QUIZ_STATUSES = ("draft", "published", "rejected")
-OPTION_LABELS = ("A", "B", "C", "D")
+load_dotenv()
 
 
 # --------------------------------------------------------------------------- #
-# connection + helpers
+# connection
 # --------------------------------------------------------------------------- #
 def get_connection():
-    """Open a new MySQL connection (caller closes it). Settings come from .env via config.db_config."""
-    return MYSQL()
+    return mysql.connector.connect(
+        host=os.getenv("DB_HOST", "127.0.0.1"),
+        port=int(os.getenv("DB_PORT", 3306)),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+        database=os.getenv("DB_NAME"),
+    )
 
 
+# --------------------------------------------------------------------------- #
+# helpers
+# --------------------------------------------------------------------------- #
 def _sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _fact_hash(fact_text: str) -> str:
-    """Same fact -> same hash, ignoring case and extra spaces."""
-    return _sha256(re.sub(r"\s+", " ", fact_text).strip().lower())
-
-
 def _parse_dt(value):
-    """datetime or ISO string -> naive UTC datetime, or None."""
+    """Accept datetime or ISO string; return naive UTC datetime or None."""
     if value is None or value == "":
         return None
     if isinstance(value, datetime):
-        dt = value
-    else:
-        try:
-            dt = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
-        except ValueError:
-            return None
+        if value.tzinfo is None:
+            return value
+        return value.astimezone(timezone.utc).replace(tzinfo=None)
+    try:
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
     if dt.tzinfo is not None:
         dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
     return dt
 
 
+# generator category name -> categories.slug (exact values in your DB)
+CATEGORY_SLUGS = {
+    "Political Affairs": "political",
+    "Current Affairs": "current-affairs-pk",
+    "International Affairs": "international",
+}
+
+
 def get_category_id(cur, slug: str) -> int:
-    """Accepts a slug OR any category name ('Political Affairs' -> 'political')."""
-    slug = category_slug(slug)
+    slug = CATEGORY_SLUGS.get(slug, slug)   # name -> slug
     cur.execute("SELECT id FROM categories WHERE slug = %s", (slug,))
     row = cur.fetchone()
     if row is None:
-        raise ValueError(f"Category slug {slug!r} is missing from the categories table (run seed.sql)")
+        raise ValueError(f"Unknown category slug: {slug!r}")
     return row[0]
-
-
-def validate_options(options: dict, answer: str) -> None:
-    """Raise ValueError unless exactly A-D with text and a valid answer. Call BEFORE any insert."""
-    if not isinstance(options, dict) or sorted(options) != list(OPTION_LABELS):
-        raise ValueError(f"Options must be exactly {list(OPTION_LABELS)}, got {list(options or [])}")
-    if any(not str(text).strip() for text in options.values()):
-        raise ValueError("An option text is empty")
-    if answer not in options:
-        raise ValueError(f"Answer {answer!r} not in options {list(options)}")
 
 
 # --------------------------------------------------------------------------- #
 # articles
 # --------------------------------------------------------------------------- #
-def save_article(cur, *, url: str, title: str, content: str, slug: str, published_at=None) -> int:
-    """Insert an article; if its url or content already exists, return the existing id."""
-    url, title, content = (url or "").strip(), (title or "").strip(), (content or "").strip()
-    if not url or not title or not content:
-        raise ValueError("An article needs url, title and content")
+def save_article(cur, *, url: str, title: str, content: str,
+                 slug: str, published_at=None) -> int:
+    """Insert article; if url or content_hash already exists, return its id."""
+    if not url:
+        raise ValueError("article url is required")
 
-    content_hash = _sha256(content)
-    cur.execute("SELECT id FROM articles WHERE url = %s OR content_hash = %s LIMIT 1", (url, content_hash))
+    published_at = _parse_dt(published_at)
+    content_hash = _sha256(content or "")
+    cat_id = get_category_id(cur, slug)
+
+    cur.execute(
+        "SELECT id FROM articles WHERE url = %s OR content_hash = %s",
+        (url, content_hash),
+    )
     row = cur.fetchone()
     if row:
         return row[0]
 
     cur.execute(
-        "INSERT INTO articles (url, title, content, published_at, category_id, content_hash) "
-        "VALUES (%s, %s, %s, %s, %s, %s)",
-        (url, title[:500], content, _parse_dt(published_at), get_category_id(cur, slug), content_hash),
+        """
+        INSERT INTO articles
+            (url, title, content, published_at, category_id, content_hash)
+        VALUES (%s, %s, %s, %s, %s, %s)
+        """,
+        (url, title, content, published_at, cat_id, content_hash),
     )
     return cur.lastrowid
 
@@ -96,12 +97,11 @@ def save_article(cur, *, url: str, title: str, content: str, slug: str, publishe
 # --------------------------------------------------------------------------- #
 # facts
 # --------------------------------------------------------------------------- #
-def save_facts(cur, *, article_id: int, fact_text: str, slug: str, created_at=None) -> int:
-    """Insert a fact; if the same fact already exists, return its id."""
-    fact_text = (fact_text or "").strip()
-    if not fact_text:
-        raise ValueError("Empty fact")
-    content_hash = _fact_hash(fact_text)
+def save_facts(cur, *, article_id: int, fact_text: str, slug: str,
+               created_at=None) -> int:
+    """Insert fact; if content_hash already exists, return its id."""
+    fact_text = fact_text.strip()
+    content_hash = _sha256(fact_text.lower())
 
     cur.execute("SELECT id FROM facts WHERE content_hash = %s", (content_hash,))
     row = cur.fetchone()
@@ -109,9 +109,18 @@ def save_facts(cur, *, article_id: int, fact_text: str, slug: str, created_at=No
         return row[0]
 
     cur.execute(
-        "INSERT INTO facts (article_id, category_id, fact_text, content_hash, created_at) "
-        "VALUES (%s, %s, %s, %s, COALESCE(%s, NOW()))",
-        (article_id, get_category_id(cur, slug), fact_text, content_hash, _parse_dt(created_at)),
+        """
+        INSERT INTO facts
+            (article_id, category_id, fact_text, content_hash, created_at)
+        VALUES (%s, %s, %s, %s, COALESCE(%s, NOW()))
+        """,
+        (
+            article_id,
+            get_category_id(cur, slug),
+            fact_text,
+            content_hash,
+            _parse_dt(created_at),
+        ),
     )
     return cur.lastrowid
 
@@ -119,24 +128,36 @@ def save_facts(cur, *, article_id: int, fact_text: str, slug: str, created_at=No
 # --------------------------------------------------------------------------- #
 # quizzes
 # --------------------------------------------------------------------------- #
-def save_quizzes(cur, *, fact_id: int, slug: str, question: str, explanation=None,
-                 created_at=None, status: str = "draft") -> int:
-    """Insert a quiz; if the same fact + question exists, return its id."""
-    if status not in QUIZ_STATUSES:
+def save_quizzes(cur, *, fact_id: int, slug: str, question: str,
+                 explanation=None, created_at=None,
+                 status: str = "valid") -> int:
+    """Insert quiz; if same fact+question exists, return its id."""
+    if status not in ("valid", "skipped"):
         raise ValueError(f"Invalid status: {status!r}")
-    question = (question or "").strip()
-    if not question:
-        raise ValueError("Empty question")
+    question = question.strip()
 
-    cur.execute("SELECT id FROM quizzes WHERE fact_id = %s AND question = %s", (fact_id, question))
+    cur.execute(
+        "SELECT id FROM quizzes WHERE fact_id = %s AND question = %s",
+        (fact_id, question),
+    )
     row = cur.fetchone()
     if row:
         return row[0]
 
     cur.execute(
-        "INSERT INTO quizzes (fact_id, category_id, question, explanation, status, created_at) "
-        "VALUES (%s, %s, %s, %s, %s, COALESCE(%s, NOW()))",
-        (fact_id, get_category_id(cur, slug), question, explanation, status, _parse_dt(created_at)),
+        """
+        INSERT INTO quizzes
+            (fact_id, category_id, question, explanation, status, created_at)
+        VALUES (%s, %s, %s, %s, %s, COALESCE(%s, NOW()))
+        """,
+        (
+            fact_id,
+            get_category_id(cur, slug),
+            question,
+            explanation,
+            status,
+            _parse_dt(created_at),
+        ),
     )
     return cur.lastrowid
 
@@ -147,91 +168,147 @@ def save_quizzes(cur, *, fact_id: int, slug: str, question: str, explanation=Non
 def save_quiz_options(cur, *, quiz_id: int, options: dict, answer: str) -> None:
     """options = {"A": "...", "B": "...", "C": "...", "D": "..."}, answer = "D".
 
-    Safe to repeat. The unique key uq_one_correct allows only one correct option per quiz, so:
-    1) clear is_correct, 2) upsert the four texts, 3) mark the chosen answer.
+    Handles the uq_one_correct unique constraint safely:
+      1. clear any existing is_correct for this quiz
+      2. upsert all options as is_correct = FALSE
+      3. mark the chosen answer as is_correct = TRUE
     """
-    validate_options(options, answer)
+    if answer not in options:
+        raise ValueError(f"Answer {answer!r} not in options {list(options)}")
+    if len(options) != 4:
+        raise ValueError(f"Expected 4 options, got {len(options)}")
 
-    cur.execute("UPDATE quiz_options SET is_correct = FALSE WHERE quiz_id = %s", (quiz_id,))
-    cur.executemany(
-        "INSERT INTO quiz_options (quiz_id, label, text, is_correct) VALUES (%s, %s, %s, FALSE) "
-        "ON DUPLICATE KEY UPDATE text = VALUES(text), is_correct = FALSE",
-        [(quiz_id, label, str(text).strip()[:500]) for label, text in sorted(options.items())],
+    cur.execute(
+        "UPDATE quiz_options SET is_correct = FALSE WHERE quiz_id = %s",
+        (quiz_id,),
     )
-    cur.execute("UPDATE quiz_options SET is_correct = TRUE WHERE quiz_id = %s AND label = %s", (quiz_id, answer))
+
+    cur.executemany(
+        """
+        INSERT INTO quiz_options (quiz_id, label, text, is_correct)
+        VALUES (%s, %s, %s, FALSE)
+        ON DUPLICATE KEY UPDATE text = VALUES(text), is_correct = FALSE
+        """,
+        [(quiz_id, label, text) for label, text in sorted(options.items())],
+    )
+
+    cur.execute(
+        "UPDATE quiz_options SET is_correct = TRUE "
+        "WHERE quiz_id = %s AND label = %s",
+        (quiz_id, answer),
+    )
 
 
 # --------------------------------------------------------------------------- #
 # orchestration
 # --------------------------------------------------------------------------- #
-def store_quiz(quiz: dict, *, status: str = "draft") -> int:
-    """Save one generator record in a single transaction. Returns fact+quiz pairs saved.
+def store_quiz(quiz: dict) -> int:
+    """Persist a full generator quiz dict in a single transaction.
 
-    quiz = {"article_id" (or "id"): 10,            # the article is already in the DB
-            "category": "political" | "Political Affairs" | ...,
-            "source_url": "...", "title": "...", "date": "...",   # only used if the article is new
-            "content": "...",                                    # only needed if the article is new
-            "QuizAndFact": [{"fact": "...", "q1": {"question", "Options": {A-D}, "Ans", "explanation"?}}]}
+    Expected shape:
+      {
+        "category": "International Affairs",
+        "source_url": "https://...",
+        "date": "2026-12-11 06:45:06+00:00",
+        "title": "...",          # optional, used as article title
+        "content": "...",        # optional, full article body
+        "QuizAndFact": [
+          {"fact": "...",
+           "q1": {"question": "...", "Options": {...}, "Ans": "D",
+                  "explanation": "..."}},
+          ...
+        ]
+      }
 
-    Items with a bad shape (missing answer, not 4 options, empty text) are skipped, so one bad MCQ
-    never blocks the article. ValueError is raised only for problems with the record itself
-    (unknown category, article not found); database errors roll everything back and propagate.
+    Returns the number of fact+quiz pairs saved.
     """
-    slug = category_slug(quiz.get("category"))
-    when = quiz.get("date") or quiz.get("publish_date")
+    slug = CATEGORY_SLUGS.get(quiz.get("category"))
+    if slug is None:
+        raise ValueError(f"Unknown category: {quiz.get('category')!r}")
 
-    items = []
-    for item in quiz.get("QuizAndFact") or []:
-        try:
-            q = item[next(k for k in item if k != "fact")]
-            validate_options(q["Options"], q["Ans"])
-            if not str(item["fact"]).strip() or not str(q["question"]).strip():
-                raise ValueError("empty fact or question")
-        except (StopIteration, KeyError, TypeError, ValueError, AttributeError):
-            continue
-        items.append((item["fact"], q))
-    if not items:
-        return 0
+    source_url = quiz.get("source_url")
+    if not source_url:
+        raise ValueError("quiz['source_url'] is required (facts.article_id is NOT NULL)")
 
-    conn = get_connection()
-    cur = conn.cursor()
+    conn = None
+    cur = None
+    saved = 0
+
     try:
-        article_id = quiz.get("article_id") or quiz.get("id")
-        if article_id:
-            cur.execute("SELECT id FROM articles WHERE id = %s", (article_id,))
-            if cur.fetchone() is None:
-                raise ValueError(f"Article {article_id} not found in the articles table")
-        else:
-            article_id = save_article(
-                cur, url=quiz.get("source_url"), title=quiz.get("title"),
-                content=quiz.get("content"), slug=slug, published_at=when,
+        conn = get_connection()
+        cur = conn.cursor()
+
+        article_id = save_article(
+            cur,
+            url=source_url,
+            title=quiz.get("title") or quiz.get("category") or source_url,
+            content=quiz.get("content") or quiz.get("fact") or "",
+            slug=slug,
+            published_at=quiz.get("date") or quiz.get("publish_date"),
+        )
+
+        for item in quiz["QuizAndFact"]:
+            fact_text = item["fact"]
+            q_key = next(k for k in item if k != "fact")
+            q = item[q_key]
+
+            fact_id = save_facts(
+                cur,
+                article_id=article_id,
+                fact_text=fact_text,
+                slug=slug,
+                created_at=quiz.get("date") or quiz.get("publish_date"),
             )
 
-        for fact_text, q in items:
-            fact_id = save_facts(cur, article_id=article_id, fact_text=fact_text, slug=slug, created_at=when)
             quiz_id = save_quizzes(
-                cur, fact_id=fact_id, slug=slug, question=q["question"],
-                explanation=q.get("explanation"), created_at=when, status=status,
+                cur,
+                fact_id=fact_id,
+                slug=slug,
+                question=q["question"],
+                explanation=q.get("explanation"),
+                created_at=quiz.get("date") or quiz.get("publish_date"),
+                status="valid",
             )
-            save_quiz_options(cur, quiz_id=quiz_id, options=q["Options"], answer=q["Ans"])
+
+            save_quiz_options(
+                cur,
+                quiz_id=quiz_id,
+                options=q["Options"],
+                answer=q["Ans"],
+            )
+            saved += 1
+
         conn.commit()
     except Exception:
-        conn.rollback()
+        if conn is not None:
+            conn.rollback()
         raise
     finally:
-        cur.close()
-        conn.close()
-    return len(items)
+        if cur is not None:
+            cur.close()
+        if conn is not None:
+            conn.close()
+
+    return saved
 
 
-if __name__ == "__main__":  # read-only check: python -m news_quiz_app.storage.save_quizzes
+# --------------------------------------------------------------------------- #
+# quick self-test
+# --------------------------------------------------------------------------- #
+if __name__ == "__main__":
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("SELECT id, name, slug FROM categories ORDER BY id")
-    rows = cur.fetchall()
+    print("categories:")
+    for row in cur.fetchall():
+        print(" ", row)
+    for name, slug in CATEGORY_SLUGS.items():
+        try:
+            cid = get_category_id(cur, slug)
+            print(f"  map: {name!r} -> {slug!r} -> id={cid}")
+        except ValueError as e:
+            print(f"  map: {name!r} -> {slug!r} -> ERROR: {e}")
+    q={"article_id": 10, "category": "Political Affairs", "title": "Political nemeses to meet for democratic reset", "source_url": "https://tribune.com.pk/story/2645007/political-nemeses-to-meet-for-democratic-reset", "date": "2026-12-11 04:50:03", "QuizAndFact": [{"fact": "Pakistan Tehreek-e-Insaf Secretary General Salman Akram Raja stated that 83 per cent of Pakistanis were dissatisfied with the prevailing situation in the country.", "q1": {"question": "According to Pakistan Tehreek-e-Insaf Secretary General Salman Akram Raja, what percentage of Pakistanis were dissatisfied with the prevailing situation?", "Options": {"A": "65 per cent", "B": "90 per cent", "C": "73 per cent", "D": "83 per cent"}, "Ans": "D"}}, {"fact": "Pakistan Tehreek-e-Insaf Secretary General Salman Akram Raja stated on Thursday that the party would hold an important meeting with the Pakistan Peoples Party on Monday.", "q2": {"question": "On which day of the week did Pakistan Tehreek-e-Insaf announce it would hold an important meeting with the Pakistan Peoples Party?", "Options": {"A": "Saturday", "B": "Tuesday", "C": "Thursday", "D": "Monday"}, "Ans": "C"}}]}
+    store_quiz(q)
     cur.close()
     conn.close()
-    print("categories:", *rows, sep="\n  ")
-    for display in ("Political Affairs", "Current Affairs", "International Affairs"):
-        slug = category_slug(display)
-        print(f"  {display!r} -> {slug!r}", "OK" if any(r[2] == slug for r in rows) else "MISSING in DB")

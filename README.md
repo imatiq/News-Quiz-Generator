@@ -14,19 +14,19 @@ Repo: https://github.com/imatiq/News-Quiz-Generator
 ```
 scrape -> classify -> verify -> generate quizzes -> embed articles -> (APIs, later)
   |          |          |             |                  |
-  v          v          v             v                  v
-scrapped_  classified_ verified_  generated_quizzes   Chroma vector DB
-articles   articles    articles   (+ MySQL optional)        |
-.jsonl     .jsonl      .jsonl     .jsonl                    v
-                                                      QA pipeline (ask questions)
+  +----------+----------+-------------+                  v
+          MySQL (content + progress)                Chroma vector DB
+                                                            |
+                                                            v
+                                                  QA pipeline (ask questions)
 ```
 
 | # | Step | What it does | Tool | Output |
 |---|---|---|---|---|
-| 1 | **scrape** | Latest articles from `tribune.com.pk/latest` (title, publish date, content, URL); each gets a unique `id` | requests, newspaper3k | `Files/scrapped_articles.jsonl` |
-| 2 | **classify** | Category from the **title** only: Political Affairs, Current Affairs, International Affairs, Ads, Irrelevant | Llama 3 via Ollama (local) | `Files/classified_articles.jsonl` |
-| 3 | **verify** | Is it real, usable news? Is the category right? Uses calibrated probabilities (news P >= 0.70, category confidence >= 0.50) | Gemini Decisions API | `Files/verified_articles.jsonl` |
-| 4 | **quiz** | Facts and MCQs from each classified article; illogical MCQs are dropped | Gemini | `Files/generated_quizzes.jsonl`, MySQL with `--save-db` |
+| 1 | **scrape** | Latest articles from `tribune.com.pk/latest` (title, publish date, content, URL); each gets a unique `id` | requests, newspaper3k | `pipeline_articles` table |
+| 2 | **classify** | Category from the **title** only: Political Affairs, Current Affairs, International Affairs, Ads, Irrelevant | Llama 3 via Ollama (local) | `pipeline_articles.category` |
+| 3 | **verify** | Is it real, usable news? Is the category right? Uses calibrated probabilities (news P >= 0.70, category confidence >= 0.50) | Gemini Decisions API | `articles` + `pipeline_articles` |
+| 4 | **quiz** | Facts and MCQs from each verified article; illogical MCQs are dropped | Gemini | `facts`, `quizzes`, `quiz_options` |
 | 5 | **embed** | Chunks each verified article, embeds the chunks, stores them with title, URL, date, category | Gemini Embedding + ChromaDB | Chroma folder (`CHROMA_PATH`) |
 | 6 | **QA** | Answers questions from the embedded articles, with `Source: URL (date)` | Gemini + Ollama + cross-encoder | interactive CLI |
 
@@ -47,7 +47,7 @@ News-Quiz-Generator/
 │   ├── qa_pipline/        # question answering (router, retrieve, rerank, LLMs)
 │   ├── storage/           # MySQL save code (save_quizzes.py)
 │   ├── api/               # FastAPI app (users, quizzes, attempts, facts, progress)
-│   ├── Files/             # pipeline data + last-ID progress files (not in git)
+│   ├── Files/             # old file data, only read by the one-time importer
 │   ├── models.py, utils.py
 ├── config/                # db_config.py, active_urls.txt
 ├── scripts/               # schema.sql, seed.sql, list_models.py, testing_scripts/
@@ -86,7 +86,7 @@ CHROMA_PATH=/full/path/to/News-Quiz-Generator/src/news_quiz_app/embeddings/data/
 OLLAMA_CLASSIFIER_MODEL=llama3
 OLLAMA_QA_MODEL=llama3.2:3b
 
-# --- MySQL (only for --save-db and the API) ---
+# --- MySQL (pipeline and API) ---
 DB_HOST=localhost
 DB_PORT=3306
 DB_USER=...
@@ -108,7 +108,6 @@ cd src
 python -m news_quiz_app.main                           # run all steps once
 python -m news_quiz_app.main --only classify verify    # run only these steps
 python -m news_quiz_app.main --skip scrape             # run everything except these
-python -m news_quiz_app.main --save-db                 # quiz step also saves to MySQL
 python -m news_quiz_app.main --schedule                # every step on its OWN timer, forever
 python -m news_quiz_app.main --schedule --every scrape=30 quiz=120    # change intervals (minutes)
 ```
@@ -119,14 +118,13 @@ Each run prints a summary:
 STEP      STATUS        TIME    NEW   NOTE
 scrape    OK              12s      5
 classify  FAILED          3s      -   RuntimeError: ...
-verify    SKIPPED         0s      -   input missing: classified_articles.jsonl
+verify    OK              8s      4
 ```
 
 | Status | Meaning |
 |---|---|
 | `OK` | Step finished (`NEW` = new items it produced) |
 | `FAILED` | Step raised an error; the other steps are not affected. Exit code becomes 1 |
-| `SKIPPED` | The step's input file does not exist yet |
 
 ### Default schedule (`--schedule`)
 
@@ -141,19 +139,21 @@ verify    SKIPPED         0s      -   input missing: classified_articles.jsonl
 Defaults live in `DEFAULT_SCHEDULE` in `main.py`. A step never overlaps with itself, and a slow step (for example quiz generation)
 does not block the others.
 
-### Data and progress files
+### Pipeline state (MySQL)
 
-Each step only processes articles with an `id` greater than its saved ID, so re-running never repeats work.
+| Table | Holds |
+|---|---|
+| `pipeline_articles` | Every scraped article, its classifier and verifier category |
+| `article_stages` | Status of each article per step: `done`, `skipped` or `failed` (retried up to 3 runs) |
 
-| Step | Reads | Writes | Progress file (in `Files/`) |
-|---|---|---|---|
-| scrape | tribune.com.pk | `scrapped_articles.jsonl` | `last_scraped_id.json` |
-| classify | `scrapped_articles.jsonl` | `classified_articles.jsonl` | `last_classified_id.json` |
-| verify | `classified_articles.jsonl` | `verified_articles.jsonl` | `last_verified_id.txt` |
-| quiz | `classified_articles.jsonl` | `generated_quizzes.jsonl` (+ MySQL) | `last_quiz_gen_id.json` |
-| embed | `verified_articles.jsonl` | Chroma | `last_embedded_id.txt` |
+Create the tables once. If you are upgrading from the file-based version, also import your old progress before the first run:
 
-To redo a step from scratch, set its progress file to `0` (and clear its output).
+```bash
+mysql -u <user> -p <your_db> < scripts/pipeline_tracking.sql
+python -m scripts.import_file_progress
+```
+
+To retry articles that failed 3 times: `DELETE FROM article_stages WHERE status='failed';`
 
 ### Run a single step directly
 
@@ -161,7 +161,7 @@ To redo a step from scratch, set its progress file to `0` (and clear its output)
 cd src/news_quiz_app/scrapers   && python run_scrapper.py
 cd src && python -m news_quiz_app.classifier.run_classifier
 cd src/news_quiz_app/classifier && python verify_categories.py
-cd src && python -m news_quiz_app.generator.Quizgenerator [--save-db]
+cd src && python -m news_quiz_app.generator.Quizgenerator
 cd src/news_quiz_app/embeddings && python embedd_articles.py
 ```
 
@@ -219,7 +219,7 @@ Schema: `scripts/schema.sql`. Seed categories: `scripts/seed.sql`.
 | `users` | Accounts for the API |
 | `quiz_attempts`, `attempt_answers` | A user's attempts and chosen answers |
 
-Quizzes are saved to MySQL only with `--save-db`. Planned: an `articles` table (URL, title, full content, publish date) linked to `facts`.
+Planned: an `articles` table (URL, title, full content, publish date) linked to `facts`.
 
 ---
 
@@ -263,7 +263,7 @@ Per-minute limits (RPM, TPM) reset on a rolling 60 seconds. The daily limit (RPD
 |---|---|
 | `AttributeError: 'str' object has no attribute 'timestamp'` while embedding | The article date was passed as text. `to_article` must parse `publish_date` with `datetime.fromisoformat` |
 | `No module named 'config'` in the QA CLI | `VectorStore()` was created without a path. Set `CHROMA_PATH` in `.env` |
-| Answers show `Source: tribune.com.pk` instead of a full URL | Old embeddings. Set `Files/last_embedded_id.txt` to `0`, delete the Chroma folder and run the embed step again |
+| Answers show `Source: tribune.com.pk` instead of a full URL | Old embeddings. Run `DELETE FROM article_stages WHERE stage='embed';`, delete the Chroma folder and run the embed step again |
 | `404` from Gemini | Wrong model name. Run `python scripts/list_models.py` and fix `GEMINI_MODELS` |
 | Local LLM is slow | Ollama runs on CPU (no NVIDIA GPU). Use `llama3.2:3b` or `llama3.2:1b` |
 | `Warning: unauthenticated requests to the HF Hub` | Harmless. Set `HF_HUB_OFFLINE=1` after the first download |
