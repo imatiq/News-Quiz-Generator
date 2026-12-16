@@ -2,10 +2,20 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
+from mysql.connector import DataError, IntegrityError
 from starlette.middleware.cors import CORSMiddleware
 
 from api.deps import db_session
-from api.routers import attempts, categories, facts, progress, quizzes, users
+from api.routers import (
+    articles,
+    attempts,
+    categories,
+    facts,
+    options,
+    progress,
+    quizzes,
+    users,
+)
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]   # src/api/main.py -> project root
@@ -25,7 +35,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for r in (categories, facts, quizzes, users, attempts, progress):
+for r in (categories, articles, facts, quizzes, options, users, attempts, progress):
     app.include_router(r.router)
 
 
@@ -33,6 +43,17 @@ for r in (categories, facts, quizzes, users, attempts, progress):
 async def value_error_handler(_: Request, exc: ValueError):
     # galat option, duplicate user/sawal, unknown category wagaira
     return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+
+@app.exception_handler(IntegrityError)
+async def integrity_error_handler(_: Request, exc: IntegrityError):
+    # duplicate value, ya record kisi aur table mein use ho raha hai
+    return JSONResponse(status_code=409, content={"detail": exc.msg})
+
+
+@app.exception_handler(DataError)
+async def data_error_handler(_: Request, exc: DataError):
+    return JSONResponse(status_code=400, content={"detail": exc.msg})
 
 
 @app.get("/", include_in_schema=False)

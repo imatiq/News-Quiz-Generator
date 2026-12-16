@@ -3,6 +3,10 @@ from fastapi import APIRouter, HTTPException, Query
 from api.deps import db_session
 from api.schemas import FactCreate
 from storage.save_quizzes import save_facts
+import hashlib
+from api.crud import delete_row, update_row
+from api.schemas import FactUpdate
+from storage.save_quizzes import get_category_id
 
 router = APIRouter(prefix="/api/facts", tags=["facts"])
 
@@ -46,3 +50,21 @@ def get_fact(fact_id: int):
     if row is None:
         raise HTTPException(404, "Fact not found")
     return dict(zip(COLUMNS, row))
+
+
+@router.put("/{fact_id}")
+def update_fact(fact_id: int, body: FactUpdate):
+    data = body.model_dump(exclude_none=True)
+    with db_session() as cur:
+        if "category" in data:
+            data["category_id"] = get_category_id(cur, data.pop("category"))
+        if "fact_text" in data:
+            data["fact_text"] = data["fact_text"].strip()
+            data["content_hash"] = hashlib.sha256(data["fact_text"].lower().encode("utf-8")).hexdigest()
+        return update_row(cur, "facts", fact_id, data, "Fact")
+
+
+@router.delete("/{fact_id}")
+def delete_fact(fact_id: int):
+    with db_session() as cur:
+        return delete_row(cur, "facts", fact_id, "Fact")

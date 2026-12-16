@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "News Quiz API",
-    "description": "Run the folders in order (or use Run collection). IDs are saved automatically. Create fact and Create quiz add test rows to your database.",
+    "description": "Run the folders in order (or use Run collection). IDs are saved automatically. The last folder deletes the test rows it created.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -26,7 +26,11 @@
       "value": ""
     },
     {
-      "key": "createdQuizId",
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "articleId",
       "value": ""
     },
     {
@@ -99,6 +103,56 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "2. Categories",
+      "item": [
+        {
+          "name": "Create category",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/categories",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Category {{stamp}}\",\n  \"slug\": \"test-{{stamp}}\",\n  \"quiz_eligible\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('categoryId', pm.response.json().category_id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('stamp', Date.now());"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "List categories",
@@ -117,11 +171,62 @@
               }
             }
           ]
+        },
+        {
+          "name": "Get category",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/categories/{{categoryId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update category",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/categories/{{categoryId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Test Category {{stamp}} updated\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "2. Users",
+      "name": "3. Users",
       "item": [
         {
           "name": "Create user",
@@ -169,6 +274,57 @@
           ]
         },
         {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"tester_{{stamp}}@example.com\", \"password\": \"Test@12345\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List users",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users?limit=20"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Get user",
           "request": {
             "method": "GET",
@@ -185,11 +341,163 @@
               }
             }
           ]
+        },
+        {
+          "name": "Update user",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/users/{{userId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"tester_{{stamp}}_new\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "3. Facts and quizzes",
+      "name": "4. Articles",
+      "item": [
+        {
+          "name": "Create article",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/articles",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://example.com/test-{{stamp}}\",\n  \"title\": \"Test article {{stamp}}\",\n  \"content\": \"Test content {{stamp}}\",\n  \"category\": \"{{category}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('articleId', pm.response.json().article_id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('stamp', Date.now());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List articles",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/articles?category={{category}}&limit=10"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get article",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/articles/{{articleId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update article",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/articles/{{articleId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Test article updated\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Facts",
       "item": [
         {
           "name": "Create fact",
@@ -273,6 +581,44 @@
           ]
         },
         {
+          "name": "Update fact",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/facts/{{factId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fact_text\": \"Islamabad is the capital city of Pakistan. (test {{stamp}})\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Quizzes and options",
+      "item": [
+        {
           "name": "Create quiz",
           "request": {
             "method": "POST",
@@ -285,7 +631,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"category\": \"{{category}}\",\n  \"question\": \"What is the capital of Pakistan? (test {{stamp}})\",\n  \"options\": {\"A\": \"Karachi\", \"B\": \"Lahore\", \"C\": \"Islamabad\", \"D\": \"Quetta\"},\n  \"answer\": \"C\",\n  \"fact_id\": {{factId}},\n  \"explanation\": \"Islamabad is the capital.\"\n}",
+              "raw": "{\n  \"category\": \"{{category}}\",\n  \"question\": \"What is the capital of Pakistan? (test {{stamp}})\",\n  \"options\": {\"A\": \"Karachi\", \"B\": \"Lahore\", \"C\": \"Islamabad\", \"D\": \"Quetta\"},\n  \"answer\": \"C\",\n  \"fact_id\": {{factId}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -301,8 +647,191 @@
                 "exec": [
                   "pm.test('status 201', () => pm.response.to.have.status(201));",
                   "if (pm.response.code === 201) {",
-                  "  pm.collectionVariables.set('createdQuizId', pm.response.json().quiz_id);",
+                  "  pm.collectionVariables.set('quizId', pm.response.json().quiz_id);",
                   "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('stamp', Date.now());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List quizzes",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/quizzes?category={{category}}&status=valid&limit=10"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update quiz",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/quizzes/{{quizId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"explanation\": \"Islamabad is the capital.\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Replace options",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/quizzes/{{quizId}}/options",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"options\": {\"A\": \"Karachi\", \"B\": \"Peshawar\", \"C\": \"Islamabad\", \"D\": \"Quetta\"},\n  \"answer\": \"C\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List options",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/quizzes/{{quizId}}/options"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set('optionId', pm.response.json().find(o => o.is_correct).id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get option",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/options/{{optionId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update option",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/options/{{optionId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"text\": \"Islamabad (ICT)\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get quiz",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/quizzes/{{quizId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -320,13 +849,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));",
-                  "if (pm.response.code === 200) {",
-                  "  const q = pm.response.json()[0];",
-                  "  pm.test('has a question', () => pm.expect(q).to.exist);",
-                  "  pm.collectionVariables.set('quizId', q.quiz_id);",
-                  "  pm.collectionVariables.set('optionId', q.options[0].option_id);",
-                  "}"
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -335,7 +858,7 @@
       ]
     },
     {
-      "name": "4. Attempts and progress",
+      "name": "7. Attempts and progress",
       "item": [
         {
           "name": "Submit answers",
@@ -368,6 +891,60 @@
                   "if (pm.response.code === 200) {",
                   "  pm.collectionVariables.set('attemptId', pm.response.json().attempt_id);",
                   "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List attempts",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/attempts?user_id={{userId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get attempt",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/attempts/{{attemptId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Attempt answers",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/attempts/{{attemptId}}/answers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -412,10 +989,100 @@
       ]
     },
     {
-      "name": "5. Cleanup",
+      "name": "8. Cleanup (deletes test data)",
       "item": [
         {
-          "name": "Delete test user",
+          "name": "Delete attempt",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/attempts/{{attemptId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete quiz",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/quizzes/{{quizId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete fact",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/facts/{{factId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete article",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/articles/{{articleId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete category",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/categories/{{categoryId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete user",
           "request": {
             "method": "DELETE",
             "url": "{{baseUrl}}/api/users/{{userId}}"
