@@ -106,3 +106,56 @@ ALTER TABLE attempt_answers
   FOREIGN KEY (quiz_id) REFERENCES quizzes(id),
   ADD CONSTRAINT fk_answers_option
   FOREIGN KEY (selected_option_id) REFERENCES quiz_options(id) ON DELETE SET NULL;
+
+
+
+
+USE Quizzes;
+
+-- 1. Create new tables only if they don't already exist
+CREATE TABLE IF NOT EXISTS articles (
+  id             BIGINT AUTO_INCREMENT PRIMARY KEY,
+  category_id    INT NOT NULL,
+  title          VARCHAR(500) NOT NULL,
+  source         VARCHAR(100) NOT NULL,
+  source_url     VARCHAR(500) NULL,
+  published_at   DATE NOT NULL,
+  full_text      LONGTEXT NOT NULL,
+  summary_lead   TEXT NULL,
+  summary_points JSON NULL,
+  is_lead        BOOLEAN NOT NULL DEFAULT FALSE,
+  content_hash   CHAR(64) NOT NULL UNIQUE,
+  created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_articles_pub_source (published_at, source),
+  CONSTRAINT fk_articles_category FOREIGN KEY (category_id) REFERENCES categories(id)
+);
+
+CREATE TABLE IF NOT EXISTS bookmarks (
+  id         BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id    BIGINT NOT NULL,
+  article_id BIGINT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_user_article (user_id, article_id),
+  CONSTRAINT fk_bookmarks_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_bookmarks_article FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE
+);
+
+-- 2. Safely add missing columns to existing tables (no data is removed)
+ALTER TABLE users
+  ADD COLUMN display_name      VARCHAR(120) NOT NULL DEFAULT '' AFTER username,
+  ADD COLUMN city              VARCHAR(100) NULL AFTER password_hash,
+  ADD COLUMN avatar_url        VARCHAR(500) NULL AFTER city,
+  ADD COLUMN followed_desks    JSON NULL AFTER avatar_url,
+  ADD COLUMN preferred_sources JSON NULL AFTER followed_desks;
+
+ALTER TABLE facts
+  ADD COLUMN article_id BIGINT NULL AFTER category_id,
+  ADD CONSTRAINT fk_facts_article FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE SET NULL;
+
+ALTER TABLE quizzes
+  ADD COLUMN article_id BIGINT NULL AFTER category_id,
+  ADD CONSTRAINT fk_quizzes_article FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE SET NULL;
+
+ALTER TABLE quiz_attempts
+  ADD COLUMN quiz_type ENUM('daily','custom','article') NOT NULL DEFAULT 'daily' AFTER category_id,
+  ADD COLUMN title     VARCHAR(200) NULL AFTER quiz_type;
