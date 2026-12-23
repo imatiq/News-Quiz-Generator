@@ -2,9 +2,11 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from mysql.connector import DataError, IntegrityError
 from starlette.middleware.cors import CORSMiddleware
 
+from api import auth
 from api.deps import db_session
 from api.routers import (
     articles,
@@ -14,6 +16,7 @@ from api.routers import (
     options,
     progress,
     quizzes,
+    ui,
     users,
 )
 
@@ -35,7 +38,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for r in (categories, articles, facts, quizzes, options, users, attempts, progress):
+for r in (categories, articles, facts, quizzes, options, users, attempts, progress, ui):
     app.include_router(r.router)
 
 
@@ -59,6 +62,12 @@ async def data_error_handler(_: Request, exc: DataError):
 @app.get("/", include_in_schema=False)
 def home():
     return FileResponse(PROJECT_ROOT / "index.html")
+
+
+app.mount("/src/UI", StaticFiles(directory=PROJECT_ROOT / "src" / "UI"), name="ui")
+
+
+app.include_router(auth.router)
 
 
 @app.get("/health")
