@@ -1,0 +1,1135 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>News Quiz — Editorial Front Page</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#500088',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#6B21A8',
+        'light-on-primary-container': '#D7A8FF',
+        'light-secondary': '#9B4500',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FD8A42',
+        'light-on-secondary-container': '#682C00',
+        'light-tertiary': '#4E2D00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#6D4100',
+        'light-on-tertiary-container': '#EEAF68',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFFFFF',
+        'light-on-background': '#1F1A22',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#E1D7E2',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8F5FA',
+        'light-surface-container': '#F3EEF6',
+        'light-surface-container-high': '#EDE6F1',
+        'light-surface-container-highest': '#E7DFEC',
+        'light-on-surface': '#1F1A22',
+        'light-surface-variant': '#EBDEF1',
+        'light-on-surface-variant': '#4C4452',
+        'light-outline': '#7E7383',
+        'light-outline-variant': '#CFC2D4',
+        'light-inverse-surface': '#342E37',
+        'light-inverse-on-surface': '#F8EDF9',
+        'light-inverse-primary': '#DFB7FF',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#DFB7FF',
+        'dark-on-primary': '#4A007F',
+        'dark-primary-container': '#6B21A8',
+        'dark-on-primary-container': '#D7A8FF',
+        'dark-secondary': '#FFB68E',
+        'dark-on-secondary': '#532200',
+        'dark-secondary-container': '#AB4C00',
+        'dark-on-secondary-container': '#FFE2D5',
+        'dark-tertiary': '#FABA72',
+        'dark-on-tertiary': '#482900',
+        'dark-tertiary-container': '#6D4100',
+        'dark-on-tertiary-container': '#EEAF68',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#161219',
+        'dark-on-background': '#E9DFEB',
+        'dark-surface': '#161219',
+        'dark-surface-dim': '#161219',
+        'dark-surface-bright': '#3D3740',
+        'dark-surface-container-lowest': '#110C14',
+        'dark-surface-container-low': '#1F1A22',
+        'dark-surface-container': '#231E26',
+        'dark-surface-container-high': '#2D2831',
+        'dark-surface-container-highest': '#38333C',
+        'dark-on-surface': '#E9DFEB',
+        'dark-surface-variant': '#4C4452',
+        'dark-on-surface-variant': '#CFC2D4',
+        'dark-outline': '#988D9E',
+        'dark-outline-variant': '#4C4452',
+        'dark-inverse-surface': '#E9DFEB',
+        'dark-inverse-on-surface': '#342E37',
+        'dark-inverse-primary': '#803ABD',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,600;0,700;1,600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .spark-grid { stroke: #CFC2D4; }
+    .spark-line { stroke: #500088; }
+    .spark-dot-bg { fill: #FFFFFF; stroke: #500088; }
+    .spark-dot-active { fill: #500088; stroke: #500088; }
+    .spark-text-main { fill: #1F1A22; }
+    .spark-text-accent { fill: #500088; }
+    .spark-text-muted { fill: #4C4452; }
+    .dark .spark-grid { stroke: #4C4452; }
+    .dark .spark-line { stroke: #DFB7FF; }
+    .dark .spark-dot-bg { fill: #110C14; stroke: #DFB7FF; }
+    .dark .spark-dot-active { fill: #DFB7FF; stroke: #DFB7FF; }
+    .dark .spark-text-main { fill: #E9DFEB; }
+    .dark .spark-text-accent { fill: #DFB7FF; }
+    .dark .spark-text-muted { fill: #CFC2D4; }
+  </style>
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('news-quiz-theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="min-h-[1024px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Centered Newspaper Masthead & Navigation -->
+    <header class="bg-light-surface dark:bg-dark-surface">
+      <div class="max-w-6xl mx-auto px-gutter-lg pt-gutter-md">
+        <!-- Centered Masthead Title & Date -->
+        <div class="text-center py-gutter-xs pb-gutter-md flex flex-col items-center gap-gutter-xs">
+          <h1 data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-light-primary dark:text-dark-primary tracking-tight">
+            NewsPrep
+          </h1>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Thursday, 17 December 2026</span>
+        </div>
+
+        <!-- Centered Horizontal Navigation Framed by Crisp Rules -->
+        <nav aria-label="Primary sections" class="relative border-t border-b border-light-on-surface dark:border-dark-on-surface py-gutter-sm md:pr-10 flex flex-wrap items-center justify-center gap-gutter-lg">
+          <a href="#front-page" aria-current="page" class="font-label text-label-lg text-light-primary dark:text-dark-primary">
+            <span data-design-text-token="label-lg">Home</span>
+          </a>
+          <a href="../search-filter-results/SearchFilterResults.html" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Latest</span>
+          </a>
+          <a href="../search-filter-results/SearchFilterResults.html?category=Current%20Affairs" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Current Affairs</span>
+          </a>
+          <a href="../search-filter-results/SearchFilterResults.html?category=Political" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Political Affairs</span>
+          </a>
+          <a href="../search-filter-results/SearchFilterResults.html?category=International" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">International Affairs</span>
+          </a>
+          <a href="../ask-the-news/AskTheNews.html" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">News Assistant</span>
+          </a>
+          <a href="../take-a-quiz/TakeAQuiz.html" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Take a quiz</span>
+          </a>
+          
+          <a href="../user-profile-bookmarks/UserProfileRedesign.html" onclick="return handleProfileNav(event)" aria-label="Profile" title="Profile" class="md:absolute md:right-0 inline-flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">account_circle</span>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Borderless Broadsheet Content -->
+    <main id="front-page" class="flex-1 max-w-6xl w-full mx-auto px-gutter-lg py-gutter-xl flex flex-col gap-section">
+
+      <!-- Top Asymmetric Row: 8-Col Lead Story + 4-Col Tinted Quiz Callout -->
+      <section aria-label="Lead story and today&#39;s quiz" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+        <!-- Left 8 Columns: Borderless Lead Story -->
+        <article class="lg:col-span-8 flex flex-col gap-gutter-md pr-0 lg:pr-gutter-lg">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary dark:text-dark-primary">Current Affairs</span>
+          <h2 data-design-text-token="headline-lg" class="font-display text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface leading-tight text-balance">
+            SBP receives $1.2 billion from IMF
+          </h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Express Tribune, 16 December 2026
+          </p>
+          <div class="flex flex-wrap items-center gap-gutter-lg pt-gutter-xs">
+            <button type="button" onclick="openArticleModal(&#39;a1&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
+              <span data-design-text-token="label-md">Read story</span>
+            </button>
+            <button type="button" onclick="openSummaryModal(&#39;a1&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
+              <span data-design-text-token="label-md">Summarise</span>
+            </button>
+            <button type="button" onclick="openQuizModal(&#39;a1&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
+              <span data-design-text-token="label-md">Quiz me</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Right 4 Columns: Tinted Today's Quiz Callout -->
+        <aside id="todays-quiz-section" class="lg:col-span-4 bg-light-surface-container dark:bg-dark-surface-container border-t-2 border-light-primary dark:border-dark-primary p-gutter-lg flex flex-col gap-gutter-md">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+            Today&#39;s quiz is ready
+          </h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            6 questions from today&#39;s paper.
+          </p>
+          <div>
+            <a data-component-id="button-primary" data-component-type="button" data-component-variant="primary" href="../todays-quiz/TodaysQuiz.html" class="inline-flex items-center justify-center bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container dark:hover:text-dark-on-primary-container px-gutter-lg py-gutter-sm rounded-md font-label text-label-lg transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Start today&#39;s quiz</span>
+            </a>
+          </div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant pt-gutter-xs tabular-nums">
+            Your scores: 3 attempts, 70% average
+          </p>
+        </aside>
+
+      </section>
+
+      <!-- Middle 3-Column Borderless Article Grid -->
+      <section aria-label="Top stories" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-xl">
+        <article class="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary dark:text-dark-primary">Political</span>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface text-balance">
+              Seeks recusal of JCP lawyers in judges&#39; cases
+            </h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Express Tribune, 16 December 2026
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-md">
+            <button type="button" onclick="openArticleModal(&#39;a2&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">Read</button>
+            <button type="button" onclick="openSummaryModal(&#39;a2&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">Summarise</button>
+            <button type="button" onclick="openQuizModal(&#39;a2&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">Quiz me</button>
+          </div>
+        </article>
+
+        <article class="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary dark:text-dark-primary">International</span>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface text-balance">
+              Erdogan confirms talks with Moscow and Jakarta amid efforts to revive F-35 deal
+            </h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Express Tribune, 16 December 2026
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-md">
+            <button type="button" onclick="openArticleModal(&#39;a3&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">Read</button>
+            <button type="button" onclick="openSummaryModal(&#39;a3&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">Summarise</button>
+            <button type="button" onclick="openQuizModal(&#39;a3&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">Quiz me</button>
+          </div>
+        </article>
+
+        <article class="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary dark:text-dark-primary">Political</span>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface text-balance">
+              Rs71b for PM&#39;s housing scheme; IMF condition on contingency pool undermined
+            </h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Express Tribune, 16 December 2026
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-md">
+            <button type="button" onclick="openArticleModal(&#39;a4&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">Read</button>
+            <button type="button" onclick="openSummaryModal(&#39;a4&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">Summarise</button>
+            <button type="button" onclick="openQuizModal(&#39;a4&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">Quiz me</button>
+          </div>
+        </article>
+      </section>
+
+      <!-- Bottom 2-Column Borderless Article Grid -->
+      <section aria-label="More dispatches" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-xl">
+        <article class="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary dark:text-dark-primary">International</span>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface text-balance">
+              Two killed in Israeli strike on UN post
+            </h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Express Tribune, 16 December 2026
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-md">
+            <button type="button" onclick="openArticleModal(&#39;a5&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">Read</button>
+            <button type="button" onclick="openSummaryModal(&#39;a5&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">Summarise</button>
+            <button type="button" onclick="openQuizModal(&#39;a5&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">Quiz me</button>
+          </div>
+        </article>
+
+        <article class="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary dark:text-dark-primary">Current Affairs</span>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface text-balance">
+              11 terrorists killed in Waziristan IBO
+            </h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Express Tribune, 16 December 2026
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-md">
+            <button type="button" onclick="openArticleModal(&#39;a6&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">Read</button>
+            <button type="button" onclick="openSummaryModal(&#39;a6&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">Summarise</button>
+            <button type="button" onclick="openQuizModal(&#39;a6&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">Quiz me</button>
+          </div>
+        </article>
+      </section>
+
+    </main>
+
+    <!-- Rich Deep-Plum Multi-Column Footer -->
+    <footer class="bg-light-inverse-surface dark:bg-dark-surface-container-lowest text-light-inverse-on-surface dark:text-dark-on-surface py-section mt-auto">
+      <div class="max-w-6xl mx-auto px-gutter-lg flex flex-col gap-gutter-xl">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter-xl">
+          <div class="flex flex-col gap-gutter-sm">
+            <span data-design-text-token="headline-md" class="font-display text-headline-md text-light-inverse-on-surface dark:text-dark-on-surface">
+              NewsPrep
+            </span>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-inverse-on-surface/80 dark:text-dark-on-surface-variant">
+              Practice quizzes from today&#39;s news, and answers with sources.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-light-inverse-on-surface dark:text-dark-on-surface font-semibold">Sections</h3>
+            <ul class="flex flex-col gap-gutter-xs font-body text-body-md text-light-inverse-on-surface/80 dark:text-dark-on-surface-variant">
+              <li><a href="#front-page" class="hover:underline">Home</a></li>
+              <li><a href="../todays-quiz/TodaysQuiz.html" class="hover:underline">Today&#39;s quiz</a></li>
+              <li><a href="../search-filter-results/SearchFilterResults.html" class="hover:underline">Articles</a></li>
+              <li><a href="../ask-the-news/AskTheNews.html" class="hover:underline">News Assistant</a></li>
+            </ul>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-light-inverse-on-surface dark:text-dark-on-surface font-semibold">Categories</h3>
+            <ul class="flex flex-col gap-gutter-xs font-body text-body-md text-light-inverse-on-surface/80 dark:text-dark-on-surface-variant">
+              <li><a href="../search-filter-results/SearchFilterResults.html?category=Political" class="hover:underline">Political</a></li>
+              <li><a href="../search-filter-results/SearchFilterResults.html?category=International" class="hover:underline">International</a></li>
+              <li><a href="../search-filter-results/SearchFilterResults.html?category=Current%20Affairs" class="hover:underline">Current Affairs</a></li>
+              <li><a href="../search-filter-results/SearchFilterResults.html?category=Economy" class="hover:underline">Economy</a></li>
+            </ul>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-light-inverse-on-surface dark:text-dark-on-surface font-semibold">Account</h3>
+            <ul class="flex flex-col gap-gutter-xs font-body text-body-md text-light-inverse-on-surface/80 dark:text-dark-on-surface-variant">
+              <li id="footer-profile-item"><a href="../user-profile-bookmarks/UserProfileRedesign.html" onclick="return handleProfileNav(event)" class="hover:underline">Profile</a></li>
+              <li><button type="button" onclick="openAuthModal(&#39;login&#39;)" class="hover:underline text-left">Log in</button></li>
+              <li><button type="button" onclick="openAuthModal(&#39;signup&#39;)" class="hover:underline text-left">Create an account</button></li>
+              
+            </ul>
+          </div>
+        </div>
+
+        <div class="border-t border-light-outline/40 dark:border-dark-outline-variant pt-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-inverse-on-surface/80 dark:text-dark-on-surface-variant">
+            © 2026 NewsPrep
+          </span>
+          
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Full Article Modal -->
+  <div id="article-modal" hidden role="dialog" aria-modal="true" aria-labelledby="article-modal-title" onclick="if (event.target === this) closeModals()" class="fixed inset-0 z-50 bg-light-on-surface/50 dark:bg-dark-surface-container-lowest/75 flex items-center justify-center p-gutter-lg">
+    <div class="w-full max-w-2xl bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant border-t-2 border-t-light-primary dark:border-t-dark-primary p-gutter-xl flex flex-col gap-gutter-lg">
+      <div class="flex items-start justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <span id="article-modal-meta" data-design-text-token="label-md" class="font-label text-label-md text-light-primary dark:text-dark-primary">
+            Article
+          </span>
+          <h2 id="article-modal-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface text-balance">
+            Full article
+          </h2>
+          <span id="article-modal-source" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          </span>
+        </div>
+        <button type="button" onclick="closeModals()" aria-label="Close article" class="p-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div id="article-modal-body" class="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md flex flex-col gap-gutter-md font-body text-body-lg text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+      </div>
+
+      <div class="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+        <button type="button" onclick="switchToSummaryModal()" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
+          <span data-design-text-token="label-md">Summarise</span>
+        </button>
+        <div class="flex items-center gap-gutter-md">
+          <button type="button" onclick="switchToQuizModal()" class="px-gutter-md py-gutter-xs border border-light-outline dark:border-dark-outline rounded-sm font-label text-label-md text-light-primary dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low transition-colors duration-state-change">
+            <span data-design-text-token="label-md">Quiz me</span>
+          </button>
+          <button type="button" onclick="closeModals()" class="px-gutter-md py-gutter-xs rounded-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container dark:hover:text-dark-on-primary-container font-label text-label-md transition-colors duration-state-change">
+            <span data-design-text-token="label-md">Close</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Article Summary Modal -->
+  <div id="summary-modal" role="dialog" aria-modal="true" aria-labelledby="summary-modal-title" onclick="if (event.target === this) closeModals()" class="fixed inset-0 z-50 bg-light-on-surface/50 dark:bg-dark-surface-container-lowest/75 flex items-center justify-center p-gutter-lg" hidden>
+    <div class="w-full max-w-xl bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant border-t-2 border-t-light-primary dark:border-t-dark-primary p-gutter-xl flex flex-col gap-gutter-lg">
+      <div class="flex items-start justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <span id="summary-modal-meta" data-design-text-token="label-md" class="font-label text-label-md text-light-primary dark:text-dark-primary">Political · Summary</span>
+          <h2 id="summary-modal-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface text-balance">Seeks recusal of JCP lawyers in judges&#39; cases</h2>
+        </div>
+        <button type="button" onclick="closeModals()" aria-label="Close summary" class="p-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <p id="summary-modal-lead" data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface">Petitioners before the constitutional bench requested that lawyer members of the Judicial Commission of Pakistan recuse themselves from hearings involving senior judicial appointments.</p>
+
+      <div class="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md flex flex-col gap-gutter-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          Key takeaways
+        </span>
+        <ul id="summary-modal-points" class="list-disc pl-gutter-lg flex flex-col gap-gutter-xs font-body text-body-md text-light-on-surface dark:text-dark-on-surface"><li>Counsel argued that sitting on the commission creates a conflict of interest during pending challenges.</li><li>The bench issued notices to the Attorney General and bar representatives for written responses.</li><li>Proceedings were adjourned until the following week to settle the preliminary objection.</li></ul>
+      </div>
+
+      <div class="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+        <span id="summary-modal-source" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Express Tribune · 16 December 2026</span>
+        <div class="flex items-center gap-gutter-md">
+          <button type="button" onclick="switchToQuizModal()" class="px-gutter-md py-gutter-xs border border-light-outline dark:border-dark-outline rounded-sm font-label text-label-md text-light-primary dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low transition-colors duration-state-change">
+            <span data-design-text-token="label-md">Quiz me</span>
+          </button>
+          <button type="button" onclick="closeModals()" class="px-gutter-md py-gutter-xs rounded-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container dark:hover:text-dark-on-primary-container font-label text-label-md transition-colors duration-state-change">
+            <span data-design-text-token="label-md">Close</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Article Quick Quiz Modal -->
+  <div id="quiz-modal" role="dialog" aria-modal="true" aria-labelledby="quiz-modal-title" onclick="if (event.target === this) closeModals()" class="fixed inset-0 z-50 bg-light-on-surface/50 dark:bg-dark-surface-container-lowest/75 flex items-center justify-center p-gutter-lg" hidden>
+    <div class="w-full max-w-xl bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant border-t-2 border-t-light-primary dark:border-t-dark-primary p-gutter-xl flex flex-col gap-gutter-lg">
+      <div class="flex items-start justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <span id="quiz-modal-meta" data-design-text-token="label-md" class="font-label text-label-md text-light-primary dark:text-dark-primary">Political · Quick quiz</span>
+          <h2 id="quiz-modal-title" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface text-balance">Seeks recusal of JCP lawyers in judges&#39; cases</h2>
+        </div>
+        <button type="button" onclick="closeModals()" aria-label="Close quiz" class="p-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <form id="quiz-modal-form" onsubmit="submitModalQuiz(event)" class="flex flex-col gap-gutter-lg">
+        <div id="quiz-modal-questions" class="flex flex-col gap-gutter-lg"><fieldset class="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md flex flex-col gap-gutter-sm"><legend class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface font-semibold mb-gutter-xs">1. Which body’s lawyer members were asked to recuse themselves?</legend><label class="flex items-start gap-gutter-sm cursor-pointer font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"><input type="radio" name="mq0" value="0" class="mt-1 accent-light-primary dark:accent-dark-primary"><span>Judicial Commission of Pakistan (JCP)</span></label><label class="flex items-start gap-gutter-sm cursor-pointer font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"><input type="radio" name="mq0" value="1" class="mt-1 accent-light-primary dark:accent-dark-primary"><span>Election Commission of Pakistan (ECP)</span></label><label class="flex items-start gap-gutter-sm cursor-pointer font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"><input type="radio" name="mq0" value="2" class="mt-1 accent-light-primary dark:accent-dark-primary"><span>Federal Public Service Commission</span></label></fieldset><fieldset class="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md flex flex-col gap-gutter-sm"><legend class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface font-semibold mb-gutter-xs">2. Who did the bench issue notices to for written responses?</legend><label class="flex items-start gap-gutter-sm cursor-pointer font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"><input type="radio" name="mq1" value="0" class="mt-1 accent-light-primary dark:accent-dark-primary"><span>Provincial governors only</span></label><label class="flex items-start gap-gutter-sm cursor-pointer font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"><input type="radio" name="mq1" value="1" class="mt-1 accent-light-primary dark:accent-dark-primary"><span>The Attorney General and bar representatives</span></label><label class="flex items-start gap-gutter-sm cursor-pointer font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"><input type="radio" name="mq1" value="2" class="mt-1 accent-light-primary dark:accent-dark-primary"><span>The Ministry of Finance</span></label></fieldset></div>
+
+        <div id="quiz-modal-result" hidden class="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md flex flex-col gap-gutter-xs">
+          <span id="quiz-modal-score" data-design-text-token="title-md" class="font-label text-title-md text-light-primary dark:text-dark-primary font-semibold"></span>
+          <p id="quiz-modal-feedback" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></p>
+        </div>
+
+        <div class="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+          <button type="button" onclick="switchToSummaryModal()" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
+            <span data-design-text-token="label-md">Read summary</span>
+          </button>
+          <div class="flex items-center gap-gutter-md">
+            <button type="button" onclick="closeModals()" class="px-gutter-md py-gutter-xs border border-light-outline dark:border-dark-outline rounded-sm font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low transition-colors duration-state-change">
+              <span data-design-text-token="label-md">Close</span>
+            </button>
+            <button type="submit" class="px-gutter-md py-gutter-xs rounded-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container dark:hover:text-dark-on-primary-container font-label text-label-md transition-colors duration-state-change">
+              <span data-design-text-token="label-md">Check answers</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function syncThemeToggleUI() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const icon = document.getElementById('theme-toggle-icon');
+      const label = document.getElementById('theme-toggle-label');
+      if (icon) icon.textContent = isDark ? 'light_mode' : 'dark_mode';
+      if (label) label.textContent = isDark ? 'Light' : 'Dark';
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('news-quiz-theme', isDark ? 'dark' : 'light'); } catch (e) {}
+      syncThemeToggleUI();
+    }
+
+    syncThemeToggleUI();
+
+    function selectQuizOption(btn, isCorrect) {
+      const options = document.querySelectorAll('.quiz-opt');
+      options.forEach((el) => {
+        el.classList.remove('border-light-primary', 'dark:border-dark-primary', 'bg-light-surface-variant', 'dark:bg-dark-surface-variant', 'border-light-error', 'dark:border-dark-error');
+      });
+      const feedback = document.getElementById('quiz-feedback');
+      feedback.hidden = false;
+      if (isCorrect) {
+        btn.classList.add('border-light-primary', 'dark:border-dark-primary', 'bg-light-surface-variant', 'dark:bg-dark-surface-variant');
+        feedback.textContent = 'Correct — SBP received $1.2 billion on 15 December.';
+      } else {
+        btn.classList.add('border-light-error', 'dark:border-dark-error');
+        feedback.textContent = 'Not quite — try another figure from today\'s paper.';
+      }
+    }
+
+    function setAskQuery(query, answer, source) {
+      document.getElementById('ask-news-input').value = query;
+      document.getElementById('ask-answer-text').textContent = answer;
+      document.getElementById('ask-answer-source').textContent = source + ' · Express Tribune';
+    }
+
+    function handleAskSubmit(e) {
+      e.preventDefault();
+      const q = document.getElementById('ask-news-input').value.trim();
+      if (!q) return;
+      document.getElementById('ask-answer-text').textContent =
+        'Based on recent Express Tribune reporting: "' + q + '" is addressed in the 16–17 December economic and policy briefings.';
+      document.getElementById('ask-answer-source').textContent = 'Source 1 · 17 Dec 2026 · Express Tribune';
+    }
+
+    const ARTICLE_DATA = {
+      a1: {
+        desk: 'Current Affairs',
+        source: 'Express Tribune · 16 December 2026',
+        title: 'SBP receives $1.2 billion from IMF',
+        lead: 'The State Bank of Pakistan received a $1.2 billion tranche from the International Monetary Fund, lifting foreign exchange reserves ahead of year-end external debt repayments.',
+        paragraphs: [
+          'ISLAMABAD: The State Bank of Pakistan (SBP) on Tuesday received a $1.2 billion tranche from the International Monetary Fund (IMF), providing a timely cushion to foreign exchange reserves ahead of scheduled external debt repayments at the close of the year.',
+          'The disbursement follows the IMF Executive Board’s completion of its latest programme review, which noted steady progress on revenue mobilisation and tighter monetary policy. Central bank officials said the inflow will be reflected in Thursday’s weekly reserves bulletin.',
+          'With the latest transfer, gross SBP reserves are projected to remain comfortably above two months of import cover. Treasury analysts added that maintaining fiscal discipline and advancing energy tariff reforms will be central to keeping the medium-term programme on track.'
+        ],
+        points: [
+          'The disbursement follows the IMF Executive Board completing its latest programme review.',
+          'Gross central bank reserves are projected to stay above two months of import cover.',
+          'Treasury officials noted that fiscal discipline and energy tariff reforms remain key benchmarks.'
+        ],
+        quiz: [
+          {
+            q: 'How much did the State Bank of Pakistan receive from the IMF in this tranche?',
+            options: ['$800 million', '$1.2 billion', '$2.4 billion'],
+            answer: 1
+          },
+          {
+            q: 'What immediate effect did the disbursement have according to the report?',
+            options: [
+              'Lifted foreign exchange reserves ahead of year-end repayments',
+              'Suspended all treasury bill auctions for December',
+              'Replaced the federal budget deficit target'
+            ],
+            answer: 0
+          }
+        ]
+      },
+      a2: {
+        desk: 'Political',
+        source: 'Express Tribune · 16 December 2026',
+        title: "Seeks recusal of JCP lawyers in judges' cases",
+        lead: 'Petitioners before the constitutional bench requested that lawyer members of the Judicial Commission of Pakistan recuse themselves from hearings involving senior judicial appointments.',
+        paragraphs: [
+          'ISLAMABAD: Petitioners appearing before the constitutional bench on Tuesday formally requested that lawyer members of the Judicial Commission of Pakistan (JCP) recuse themselves from hearings concerning senior judicial appointments.',
+          'Appearing for the petitioners, senior counsel argued that sitting on the commission while simultaneously participating in related proceedings creates an avoidable conflict of interest. The bench observed that institutional impartiality must be preserved at every stage of the process.',
+          'The court issued notices to the Attorney General for Pakistan and bar council representatives, directing them to submit written responses before the next hearing. Further proceedings were adjourned until next week to settle the preliminary objection.'
+        ],
+        points: [
+          'Counsel argued that sitting on the commission creates a conflict of interest during pending challenges.',
+          'The bench issued notices to the Attorney General and bar representatives for written responses.',
+          'Proceedings were adjourned until the following week to settle the preliminary objection.'
+        ],
+        quiz: [
+          {
+            q: 'Which body’s lawyer members were asked to recuse themselves?',
+            options: [
+              'Judicial Commission of Pakistan (JCP)',
+              'Election Commission of Pakistan (ECP)',
+              'Federal Public Service Commission'
+            ],
+            answer: 0
+          },
+          {
+            q: 'Who did the bench issue notices to for written responses?',
+            options: [
+              'Provincial governors only',
+              'The Attorney General and bar representatives',
+              'The Ministry of Finance'
+            ],
+            answer: 1
+          }
+        ]
+      },
+      a3: {
+        desk: 'International',
+        source: 'Express Tribune · 16 December 2026',
+        title: 'Erdogan confirms talks with Moscow and Jakarta amid efforts to revive F-35 deal',
+        lead: 'President Recep Tayyip Erdogan confirmed parallel diplomatic discussions with Russia and Indonesia while Ankara explores pathways to rejoin the US F-35 fighter programme.',
+        paragraphs: [
+          'ANKARA: President Recep Tayyip Erdogan confirmed on Tuesday that Turkish officials are holding parallel diplomatic discussions with Moscow and Jakarta as Ankara explores pathways to rejoin the United States-led F-35 fighter jet programme.',
+          'Turkey was removed from the F-35 consortium in 2019 following its acquisition of Russian S-400 air-defence systems. Speaking to reporters, Erdogan said dialogue with Moscow continues to address existing defence commitments and regional security coordination.',
+          'Meanwhile, engagement with Indonesia centres on joint aerospace development and defence-industrial co-production, as Ankara seeks to diversify its aviation partnerships while keeping channels open with Washington.'
+        ],
+        points: [
+          'Turkey was removed from the F-35 consortium in 2019 over its acquisition of Russian S-400 air-defence systems.',
+          'Talks with Moscow address existing defence commitments and regional security coordination.',
+          'Engagement with Jakarta focuses on joint aerospace and defence-industrial co-production.'
+        ],
+        quiz: [
+          {
+            q: 'Which two capitals did President Erdogan confirm talks with?',
+            options: ['Moscow and Jakarta', 'Berlin and Tokyo', 'Riyadh and Cairo'],
+            answer: 0
+          },
+          {
+            q: 'Why was Turkey previously removed from the F-35 programme?',
+            options: [
+              'Budget cuts to its naval fleet',
+              'Acquisition of Russian S-400 air-defence systems',
+              'Delay in NATO membership ratification'
+            ],
+            answer: 1
+          }
+        ]
+      },
+      a4: {
+        desk: 'Political',
+        source: 'Express Tribune · 16 December 2026',
+        title: "Rs71b for PM's housing scheme; IMF condition on contingency pool undermined",
+        lead: 'The federal government allocated Rs71 billion to the Prime Minister’s housing initiative, drawing scrutiny over an IMF benchmark requiring unallocated contingency funds to stay ring-fenced.',
+        paragraphs: [
+          'ISLAMABAD: The federal government has allocated Rs71 billion to the Prime Minister’s housing initiative, drawing fresh scrutiny over an International Monetary Fund benchmark requiring unallocated contingency funds to remain ring-fenced.',
+          'According to Finance Ministry documents, the supplementary grant was routed from the fiscal contingency pool set aside in the annual budget. Under IMF staff guidelines, mid-year reallocations from the buffer are restricted unless paired with offsetting revenue measures.',
+          'Government officials maintained that the housing subsidy will target low-income mortgage guarantees over the next two quarters, adding that overall primary balance targets for the fiscal year remain unchanged.'
+        ],
+        points: [
+          'Finance ministry documents show the supplementary grant was routed from the fiscal contingency pool.',
+          'IMF staff guidelines restrict mid-year reallocations without offsetting revenue measures.',
+          'Officials stated the housing subsidy will target low-income mortgage guarantees over two quarters.'
+        ],
+        quiz: [
+          {
+            q: 'How much was allocated to the Prime Minister’s housing scheme?',
+            options: ['Rs25 billion', 'Rs71 billion', 'Rs120 billion'],
+            answer: 1
+          },
+          {
+            q: 'Which IMF condition did the reallocation raise concerns about?',
+            options: [
+              'Ring-fencing the fiscal contingency pool',
+              'Eliminating provincial sales tax',
+              'Fixing the exchange rate'
+            ],
+            answer: 0
+          }
+        ]
+      },
+      a5: {
+        desk: 'International',
+        source: 'Express Tribune · 16 December 2026',
+        title: 'Two killed in Israeli strike on UN post',
+        lead: 'Two peacekeeping personnel were killed when an Israeli strike hit a United Nations observation post, prompting urgent calls from UN leadership for an independent investigation.',
+        paragraphs: [
+          'UNITED NATIONS: Two peacekeeping personnel were killed when an Israeli strike hit a United Nations observation post, prompting urgent calls from UN leadership for an immediate and independent investigation.',
+          'A UN spokesperson confirmed that the exact coordinates of the facility had been shared in advance with all parties to the conflict. Several other staff members sustained injuries in the blast and were evacuated to a nearby medical facility.',
+          'Members of the UN Security Council scheduled emergency consultations to review the incident and reiterate obligations under international humanitarian law regarding the protection of peacekeeping missions.'
+        ],
+        points: [
+          'The UN spokesperson confirmed the coordinates of the post had been shared in advance with all parties.',
+          'Several other staff members sustained injuries and were evacuated to a nearby medical facility.',
+          'Security Council members scheduled consultations on the protection of peacekeeping missions.'
+        ],
+        quiz: [
+          {
+            q: 'How many personnel were killed in the strike on the UN post?',
+            options: ['Two', 'Five', 'Nine'],
+            answer: 0
+          },
+          {
+            q: 'What did UN leadership call for following the incident?',
+            options: [
+              'An independent investigation',
+              'Permanent closure of all UN offices',
+              'Suspension of humanitarian aid'
+            ],
+            answer: 0
+          }
+        ]
+      },
+      a6: {
+        desk: 'Current Affairs',
+        source: 'Express Tribune · 16 December 2026',
+        title: '11 terrorists killed in Waziristan IBO',
+        lead: 'Security forces killed 11 militants during an intelligence-based operation (IBO) in North Waziristan, recovering weapons and communications equipment from the compound.',
+        paragraphs: [
+          'PESHAWAR: Security forces killed 11 militants during an intelligence-based operation (IBO) in North Waziristan, recovering a cache of weapons, ammunition, and communications equipment from the targeted compound.',
+          'According to military officials, the operation was launched after verified intelligence indicated militant movement near the border belt. An intense exchange of fire took place before troops cleared the hideout.',
+          'Sanitisation operations continued across the surrounding area to locate any remaining accomplices, while local authorities reaffirmed that counter-terrorism efforts remain ongoing.'
+        ],
+        points: [
+          'The operation was launched after verified intelligence on militant movement near the border.',
+          'An intense exchange of fire took place before the hideout was cleared by troops.',
+          'Sanitisation operations continued in the surrounding area to locate any remaining accomplices.'
+        ],
+        quiz: [
+          {
+            q: 'How many militants were killed in the Waziristan intelligence-based operation?',
+            options: ['6', '11', '19'],
+            answer: 1
+          },
+          {
+            q: 'What does IBO stand for in the report?',
+            options: [
+              'International Border Order',
+              'Intelligence-Based Operation',
+              'Internal Bureau Office'
+            ],
+            answer: 1
+          }
+        ]
+      }
+    };
+
+    let activeArticleId = null;
+
+    function closeModals() {
+      const articleModal = document.getElementById('article-modal');
+      if (articleModal) articleModal.hidden = true;
+      document.getElementById('summary-modal').hidden = true;
+      document.getElementById('quiz-modal').hidden = true;
+    }
+
+    function openArticleModal(articleId) {
+      const item = ARTICLE_DATA[articleId];
+      if (!item) return;
+      activeArticleId = articleId;
+      document.getElementById('summary-modal').hidden = true;
+      document.getElementById('quiz-modal').hidden = true;
+      document.getElementById('article-modal-meta').textContent = item.desk + ' · Full article';
+      document.getElementById('article-modal-title').textContent = item.title;
+      document.getElementById('article-modal-source').textContent = item.source;
+      const body = document.getElementById('article-modal-body');
+      body.innerHTML = '';
+      item.paragraphs.forEach((text) => {
+        const p = document.createElement('p');
+        p.textContent = text;
+        body.appendChild(p);
+      });
+      document.getElementById('article-modal').hidden = false;
+    }
+
+    function openSummaryModal(articleId) {
+      const item = ARTICLE_DATA[articleId];
+      if (!item) return;
+      activeArticleId = articleId;
+      document.getElementById('article-modal').hidden = true;
+      document.getElementById('quiz-modal').hidden = true;
+      document.getElementById('summary-modal-meta').textContent = item.desk + ' · Summary';
+      document.getElementById('summary-modal-title').textContent = item.title;
+      document.getElementById('summary-modal-lead').textContent = item.lead;
+      document.getElementById('summary-modal-source').textContent = item.source;
+      const list = document.getElementById('summary-modal-points');
+      list.innerHTML = '';
+      item.points.forEach((pt) => {
+        const li = document.createElement('li');
+        li.textContent = pt;
+        list.appendChild(li);
+      });
+      document.getElementById('summary-modal').hidden = false;
+    }
+
+    function openQuizModal(articleId) {
+      const item = ARTICLE_DATA[articleId];
+      if (!item) return;
+      activeArticleId = articleId;
+      document.getElementById('article-modal').hidden = true;
+      document.getElementById('summary-modal').hidden = true;
+      document.getElementById('quiz-modal-meta').textContent = item.desk + ' · Quick quiz';
+      document.getElementById('quiz-modal-title').textContent = item.title;
+      document.getElementById('quiz-modal-result').hidden = true;
+
+      const container = document.getElementById('quiz-modal-questions');
+      container.innerHTML = '';
+      item.quiz.forEach((qObj, qIndex) => {
+        const block = document.createElement('fieldset');
+        block.className = 'border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md flex flex-col gap-gutter-sm';
+
+        const legend = document.createElement('legend');
+        legend.className = 'font-body text-body-md text-light-on-surface dark:text-dark-on-surface font-semibold mb-gutter-xs';
+        legend.textContent = (qIndex + 1) + '. ' + qObj.q;
+        block.appendChild(legend);
+
+        qObj.options.forEach((optText, optIndex) => {
+          const label = document.createElement('label');
+          label.className = 'flex items-start gap-gutter-sm cursor-pointer font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface';
+
+          const radio = document.createElement('input');
+          radio.type = 'radio';
+          radio.name = 'mq' + qIndex;
+          radio.value = String(optIndex);
+          radio.className = 'mt-1 accent-light-primary dark:accent-dark-primary';
+
+          const span = document.createElement('span');
+          span.textContent = optText;
+
+          label.appendChild(radio);
+          label.appendChild(span);
+          block.appendChild(label);
+        });
+
+        container.appendChild(block);
+      });
+
+      document.getElementById('quiz-modal').hidden = false;
+    }
+
+    function submitModalQuiz(event) {
+      event.preventDefault();
+      const item = ARTICLE_DATA[activeArticleId];
+      if (!item) return;
+
+      let correct = 0;
+      let answered = 0;
+      item.quiz.forEach((qObj, qIndex) => {
+        const selected = document.querySelector('input[name="mq' + qIndex + '"]:checked');
+        if (selected) {
+          answered += 1;
+          if (Number(selected.value) === qObj.answer) {
+            correct += 1;
+          }
+        }
+      });
+
+      const resultBox = document.getElementById('quiz-modal-result');
+      const scoreEl = document.getElementById('quiz-modal-score');
+      const feedbackEl = document.getElementById('quiz-modal-feedback');
+
+      if (answered < item.quiz.length) {
+        scoreEl.textContent = 'Please answer all ' + item.quiz.length + ' questions';
+        feedbackEl.textContent = 'Select an option for each question before checking your score.';
+      } else {
+        scoreEl.textContent = 'Score: ' + correct + ' / ' + item.quiz.length;
+        feedbackEl.textContent = correct === item.quiz.length
+          ? 'Spot on — you got every detail right from this report.'
+          : 'Review the article summary to double-check the key figures and context.';
+      }
+      resultBox.hidden = false;
+    }
+
+    function switchToQuizModal() {
+      if (activeArticleId) openQuizModal(activeArticleId);
+    }
+
+    function switchToSummaryModal() {
+      if (activeArticleId) openSummaryModal(activeArticleId);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeModals();
+        closeAuthModal();
+      }
+    });
+
+    function openAuthModal(mode) {
+      const modal = document.getElementById('auth-modal');
+      if (!modal) return;
+      switchAuthMode(mode || 'login');
+      modal.hidden = false;
+    }
+
+    function closeAuthModal() {
+      const modal = document.getElementById('auth-modal');
+      if (modal) modal.hidden = true;
+    }
+
+    function switchAuthMode(mode) {
+      const loginView = document.getElementById('auth-login-view');
+      const signupView = document.getElementById('auth-signup-view');
+      const tabLogin = document.getElementById('auth-tab-login');
+      const tabSignup = document.getElementById('auth-tab-signup');
+      const status = document.getElementById('auth-status');
+      if (status) status.hidden = true;
+
+      const activeClasses = ['bg-light-surface-container-lowest', 'dark:bg-dark-surface-container-lowest', 'text-light-primary', 'dark:text-dark-primary', 'border', 'border-light-outline-variant', 'dark:border-dark-outline-variant'];
+      const inactiveClasses = ['text-light-on-surface-variant', 'dark:text-dark-on-surface-variant', 'hover:text-light-on-surface', 'dark:hover:text-dark-on-surface'];
+
+      if (mode === 'signup') {
+        loginView.hidden = true;
+        signupView.hidden = false;
+        tabLogin.setAttribute('aria-selected', 'false');
+        tabSignup.setAttribute('aria-selected', 'true');
+        tabLogin.classList.remove(...activeClasses);
+        tabLogin.classList.add(...inactiveClasses);
+        tabSignup.classList.remove(...inactiveClasses);
+        tabSignup.classList.add(...activeClasses);
+      } else {
+        signupView.hidden = true;
+        loginView.hidden = false;
+        tabSignup.setAttribute('aria-selected', 'false');
+        tabLogin.setAttribute('aria-selected', 'true');
+        tabSignup.classList.remove(...activeClasses);
+        tabSignup.classList.add(...inactiveClasses);
+        tabLogin.classList.remove(...inactiveClasses);
+        tabLogin.classList.add(...activeClasses);
+      }
+    }
+
+    function toggleAuthPassword(inputId, btn) {
+      const input = document.getElementById(inputId);
+      const icon = btn.querySelector('.material-symbols-outlined');
+      if (!input) return;
+      const isHidden = input.type === 'password';
+      input.type = isHidden ? 'text' : 'password';
+      if (icon) icon.textContent = isHidden ? 'visibility_off' : 'visibility';
+      btn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+    }
+
+    function isUserLoggedIn() {
+      try {
+        return localStorage.getItem('newsprep_logged_in') === 'true';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function syncAuthUI() {
+      const loggedIn = isUserLoggedIn();
+      const footerProfileItem = document.getElementById('footer-profile-item');
+      if (footerProfileItem) footerProfileItem.hidden = !loggedIn;
+    }
+
+    function handleProfileNav(event) {
+      if (!isUserLoggedIn()) {
+        if (event) event.preventDefault();
+        openAuthModal('login');
+        return false;
+      }
+      return true;
+    }
+
+    function handleAuthSubmit(event, message, isAuthSuccess) {
+      event.preventDefault();
+      if (isAuthSuccess) {
+        try { localStorage.setItem('newsprep_logged_in', 'true'); } catch (e) {}
+        syncAuthUI();
+      }
+      const status = document.getElementById('auth-status');
+      const statusText = document.getElementById('auth-status-text');
+      if (status && statusText) {
+        statusText.textContent = message;
+        status.hidden = false;
+      }
+      if (isAuthSuccess) {
+        setTimeout(() => {
+          closeAuthModal();
+        }, 600);
+      }
+    }
+
+    syncAuthUI();
+  </script>
+
+  <!-- Login & Create Account Modal -->
+  <div id="auth-modal" hidden role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" onclick="if (event.target === this) closeAuthModal()" class="fixed inset-0 z-50 bg-light-on-surface/50 dark:bg-dark-surface-container-lowest/75 flex items-center justify-center p-gutter-lg">
+    <div class="w-full max-w-md bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant border-t-2 border-t-light-primary dark:border-t-dark-primary p-gutter-xl flex flex-col gap-gutter-lg">
+      <div class="flex items-center justify-between gap-gutter-md">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary dark:text-dark-primary">NewsPrep Account</span>
+        <button type="button" onclick="closeAuthModal()" aria-label="Close account modal" class="p-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 p-gutter-xs bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant" role="tablist" aria-label="Authentication mode">
+        <button id="auth-tab-login" type="button" role="tab" aria-selected="true" onclick="switchAuthMode(&#39;login&#39;)" class="px-gutter-md py-gutter-xs font-label text-label-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-primary dark:text-dark-primary border border-light-outline-variant dark:border-dark-outline-variant transition-colors duration-state-change">
+          <span data-design-text-token="label-md">Log in</span>
+        </button>
+        <button id="auth-tab-signup" type="button" role="tab" aria-selected="false" onclick="switchAuthMode(&#39;signup&#39;)" class="px-gutter-md py-gutter-xs font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+          <span data-design-text-token="label-md">Create account</span>
+        </button>
+      </div>
+
+      <div id="auth-status" hidden class="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-primary dark:border-dark-primary border-l-4 p-gutter-md flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-title-md text-light-primary dark:text-dark-primary" aria-hidden="true">check_circle</span>
+        <p id="auth-status-text" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface"></p>
+      </div>
+
+      <section id="auth-login-view" aria-labelledby="auth-modal-title" class="flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 id="auth-modal-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Log in</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Welcome back. Continue your quizzes.</p>
+        </div>
+        <form onsubmit="handleAuthSubmit(event, &#39;Signed in — your quiz progress is now synced.&#39;, true)" class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="auth-login-email" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Username or email</label>
+            <div class="flex items-center gap-gutter-xs bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant focus-within:border-light-primary dark:focus-within:border-dark-primary px-gutter-sm py-gutter-xs">
+              <span class="material-symbols-outlined text-title-md text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">mail</span>
+              <input id="auth-login-email" type="text" required placeholder="you@example.com" autocomplete="username" class="flex-1 bg-transparent border-0 focus:ring-0 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant px-gutter-xs py-gutter-xs">
+            </div>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="auth-login-password" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Password</label>
+            <div class="flex items-center gap-gutter-xs bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant focus-within:border-light-primary dark:focus-within:border-dark-primary px-gutter-sm py-gutter-xs">
+              <span class="material-symbols-outlined text-title-md text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">lock</span>
+              <input id="auth-login-password" type="password" required placeholder="Your password" autocomplete="current-password" class="flex-1 bg-transparent border-0 focus:ring-0 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant px-gutter-xs py-gutter-xs">
+              <button type="button" onclick="toggleAuthPassword(&#39;auth-login-password&#39;, this)" aria-label="Show password" class="inline-flex items-center justify-center w-8 h-8 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+              <input type="checkbox" checked class="border-light-outline-variant dark:border-dark-outline-variant text-light-primary dark:text-dark-primary focus:ring-0 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap">Remember me</span>
+            </label>
+            <button type="button" onclick="handleAuthSubmit(event, &#39;Password reset link sent to your registered email.&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap">
+              <span data-design-text-token="label-md">Forgot password?</span>
+            </button>
+          </div>
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container dark:hover:text-dark-on-primary-container px-gutter-lg py-gutter-sm rounded-md font-label text-label-lg transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Log in</span>
+          </button>
+        </form>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-center text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          New here?
+          <button type="button" onclick="switchAuthMode(&#39;signup&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline ml-gutter-xs">
+            <span data-design-text-token="label-md">Create an account</span>
+          </button>
+        </p>
+      </section>
+
+      <section id="auth-signup-view" hidden aria-labelledby="auth-signup-heading" class="flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 id="auth-signup-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Create your account</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Start practising with today&#39;s news.</p>
+        </div>
+        <form onsubmit="handleAuthSubmit(event, &#39;Account created! Your daily quiz progress and bookmarks are now synced.&#39;, true)" class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="auth-signup-username" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Username</label>
+            <div class="flex items-center gap-gutter-xs bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant focus-within:border-light-primary dark:focus-within:border-dark-primary px-gutter-sm py-gutter-xs">
+              <span class="material-symbols-outlined text-title-md text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">person</span>
+              <input id="auth-signup-username" type="text" required placeholder="At least 3 characters" autocomplete="username" class="flex-1 bg-transparent border-0 focus:ring-0 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant px-gutter-xs py-gutter-xs">
+            </div>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="auth-signup-email" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Email</label>
+            <div class="flex items-center gap-gutter-xs bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant focus-within:border-light-primary dark:focus-within:border-dark-primary px-gutter-sm py-gutter-xs">
+              <span class="material-symbols-outlined text-title-md text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">mail</span>
+              <input id="auth-signup-email" type="email" required placeholder="you@example.com" autocomplete="email" class="flex-1 bg-transparent border-0 focus:ring-0 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant px-gutter-xs py-gutter-xs">
+            </div>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="auth-signup-password" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Password</label>
+            <div class="flex items-center gap-gutter-xs bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant focus-within:border-light-primary dark:focus-within:border-dark-primary px-gutter-sm py-gutter-xs">
+              <span class="material-symbols-outlined text-title-md text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">lock</span>
+              <input id="auth-signup-password" type="password" required placeholder="At least 8 characters" autocomplete="new-password" class="flex-1 bg-transparent border-0 focus:ring-0 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant px-gutter-xs py-gutter-xs">
+              <button type="button" onclick="toggleAuthPassword(&#39;auth-signup-password&#39;, this)" aria-label="Show password" class="inline-flex items-center justify-center w-8 h-8 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Use 8 or more characters.</span>
+          </div>
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container dark:hover:text-dark-on-primary-container px-gutter-lg py-gutter-sm rounded-md font-label text-label-lg transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Create account</span>
+          </button>
+        </form>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-center text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          Already have an account?
+          <button type="button" onclick="switchAuthMode(&#39;login&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline ml-gutter-xs">
+            <span data-design-text-token="label-md">Log in</span>
+          </button>
+        </p>
+      </section>
+    </div>
+  </div>
+</body></html>
