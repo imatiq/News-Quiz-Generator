@@ -39,20 +39,18 @@ Ads, sports, lifestyle, boilerplate and articles outside the three categories ar
 ```
 News-Quiz-Generator/
 ├── src/news_quiz_app/
-│   ├── main.py            # runs / schedules the whole pipeline (every step independent)
-│   ├── scrapers/          # fetch_urls.py, acrape_article.py, run_scrapper.py
-│   ├── classifier/        # title_classifier.py, run_classifier.py, verify_categories.py
-│   ├── generator/         # Quizgenerator.py (facts + MCQs)
-│   ├── embeddings/        # chunker.py, embedder.py, vector_store.py, embedd_articles.py
-│   ├── qa_pipline/        # question answering (router, retrieve, rerank, LLMs)
-│   ├── storage/           # MySQL save code (save_quizzes.py)
-│   ├── api/               # FastAPI app (users, quizzes, attempts, facts, progress)
-│   ├── Files/             # old file data, only read by the one-time importer
-│   ├── models.py, utils.py
-├── config/                # db_config.py, active_urls.txt
-├── scripts/               # schema.sql, seed.sql, list_models.py, testing_scripts/
-├── pyproject.toml
-└── .env                   # your secrets (not in git)
+│   ├── main.py          # runs / schedules the pipeline
+│   ├── models.py
+│   ├── config/          # db_config.py, active_urls.txt
+│   ├── scrapers/  classifier/  generator/  embeddings/  qa_pipline/
+│   ├── storage/         # MySQL save and tracking code
+│   └── api/             # FastAPI app (routers/, controllers/)
+├── frontend/            # web pages, served at /ui
+├── database/            # schema.sql, seed.sql, pipeline_tracking.sql
+├── scripts/             # migrate_db.py, importer, model tools
+├── tests/  docs/  postman/
+├── legacy/              # old code nothing imports
+└── .env                 # your secrets (not in git)
 ```
 
 ---
@@ -146,11 +144,13 @@ does not block the others.
 | `pipeline_articles` | Every scraped article, its classifier and verifier category |
 | `article_stages` | Status of each article per step: `done`, `skipped` or `failed` (retried up to 3 runs) |
 
-Create the tables once. If you are upgrading from the file-based version, also import your old progress before the first run:
+New database: run `schema.sql`, `pipeline_tracking.sql`, then `seed.sql`. Existing database: take a backup, then run `python scripts/migrate_db.py`.
 
 ```bash
-mysql -u <user> -p <your_db> < scripts/pipeline_tracking.sql
-python -m scripts.import_file_progress
+mysql -u <user> -p <your_db> < database/schema.sql
+mysql -u <user> -p <your_db> < database/pipeline_tracking.sql
+mysql -u <user> -p <your_db> < database/seed.sql
+python scripts/import_file_progress.py   # only when upgrading from the file-based version
 ```
 
 To retry articles that failed 3 times: `DELETE FROM article_stages WHERE status='failed';`
@@ -158,11 +158,11 @@ To retry articles that failed 3 times: `DELETE FROM article_stages WHERE status=
 ### Run a single step directly
 
 ```bash
-cd src/news_quiz_app/scrapers   && python run_scrapper.py
+cd src && python -m news_quiz_app.scrapers.run_scrapper
 cd src && python -m news_quiz_app.classifier.run_classifier
-cd src/news_quiz_app/classifier && python verify_categories.py
+cd src && python -m news_quiz_app.classifier.verify_categories
 cd src && python -m news_quiz_app.generator.Quizgenerator
-cd src/news_quiz_app/embeddings && python embedd_articles.py
+cd src && python -m news_quiz_app.embeddings.embedd_articles
 ```
 
 ---
@@ -209,7 +209,7 @@ The first run downloads the reranker model (about 90 MB, `ms-marco-MiniLM-L-6-v2
 
 ## Database (MySQL)
 
-Schema: `scripts/schema.sql`. Seed categories: `scripts/seed.sql`.
+Schema: `database/schema.sql`. Seed categories: `database/seed.sql`.
 
 | Table | Purpose |
 |---|---|
@@ -219,19 +219,17 @@ Schema: `scripts/schema.sql`. Seed categories: `scripts/seed.sql`.
 | `users` | Accounts for the API |
 | `quiz_attempts`, `attempt_answers` | A user's attempts and chosen answers |
 
-Planned: an `articles` table (URL, title, full content, publish date) linked to `facts`.
 
 ---
 
 ## API (FastAPI)
 
 ```bash
-cd src
-uvicorn news_quiz_app.api.main:app --reload
+uvicorn news_quiz_app.api.main:app --app-dir src --reload
 ```
 
-Routers: users, categories, facts, quizzes, attempts, progress (all under `/api`). It needs MySQL. Docs: `http://127.0.0.1:8000/docs`.
-The pipeline does not run the API; it will be connected later.
+Web app: `http://127.0.0.1:8000/`, API docs: `/docs`. The older CRUD routes are read-only unless `ALLOW_ADMIN_API=1`
+(local development only: they have no login check). Set `SECRET_KEY` in `.env` so sessions survive restarts.
 
 ---
 

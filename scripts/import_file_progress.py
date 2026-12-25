@@ -14,10 +14,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "src")]
+sys.path.insert(0, str(ROOT / "src"))
 
-from config.db_config import _conn  # noqa: E402
-from storage.save_quizzes import _parse_dt  # noqa: E402
+from news_quiz_app.config.db_config import _conn  # noqa: E402
+from news_quiz_app.storage.save_quizzes import _parse_dt  # noqa: E402
 
 
 def read_jsonl(path: Path) -> dict[int, dict]:

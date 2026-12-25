@@ -1,7 +1,7 @@
-from api.controllers.user_controller import hash_password, verify_password
-from embeddings.chunker import chunk_text
-from generator.Quizgenerator import QuizGenerator
-from qa_pipline.query_processor import process_query
+from news_quiz_app.api.controllers.user_controller import hash_password, verify_password
+from news_quiz_app.embeddings.chunker import chunk_text
+from news_quiz_app.generator.Quizgenerator import QuizGenerator
+from news_quiz_app.qa_pipline.query_processor import process_query
 
 
 def test_password_hashing():
