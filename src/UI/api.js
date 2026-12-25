@@ -132,6 +132,27 @@
     });
   }
 
+  // Summary popup: show the stored summary, or generate and save it on first open
+  if ($('#summary-modal')) {
+    const openSummary = window.openSummaryModal;
+    window.openSummaryModal = async (key) => {
+      openSummary(key);
+      const item = ARTICLE_DATA[key];
+      if (!item?.id || item.lead) return;
+      const lead = $('#summary-modal-lead');
+      lead.textContent = 'Writing the summary…';
+      try {
+        item.pending ||= get(`/api/ui/articles/${item.id}/summary`, { method: 'POST' });
+        Object.assign(item, await item.pending);
+        if (activeArticleId === key && !$('#summary-modal').hidden) openSummary(key);
+      } catch (e) {
+        warn(e);
+        delete item.pending;
+        if (activeArticleId === key) lead.textContent = 'The summary is unavailable right now. Please try again.';
+      }
+    };
+  }
+
   // News assistant
   async function ask(question) {
     const body = $('#ask-answer-body');

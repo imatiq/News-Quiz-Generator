@@ -1,5 +1,7 @@
 // Login popup (every page) and profile page
 (() => {
+  // long popups scroll inside the window
+  document.head.insertAdjacentHTML('beforeend', '<style>[role="dialog"] > div { max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }</style>');
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 
@@ -45,8 +47,9 @@
     openAuthModal('login');
   };
 
+  // guests browse freely: the popup opens only when they ask for the profile
   api('/me').then(() => { setLoggedIn(true); closeAuthModal(); })
-    .catch((e) => { if (e.status === 401) { setLoggedIn(false); openAuthModal('login'); } });
+    .catch((e) => { if (e.status === 401) setLoggedIn(false); });
 
   if (!$('#profile-workspace')) return;
 

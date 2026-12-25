@@ -117,6 +117,11 @@
     review(d.review);
   }
 
-  fetch('/api/ui/report').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  fetch('/api/ui/report').then((r) => {
+    // guests have no saved records, so show an empty report instead of sample data
+    if (r.status === 401) return { user: { username: 'Guest' }, overall: { attempts: 0, average: 0 }, attempts: [], by_category: [], review: [], reader_average: null };
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  })
     .then(show).catch((e) => console.warn('Quiz report not loaded:', e));
 })();

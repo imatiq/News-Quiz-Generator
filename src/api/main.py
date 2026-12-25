@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import os
+
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -68,6 +70,21 @@ app.mount("/src/UI", StaticFiles(directory=PROJECT_ROOT / "src" / "UI"), name="u
 
 
 app.include_router(auth.router)
+
+
+@app.middleware("http")
+async def lock_admin_api(request, call_next):
+    """The older CRUD routes have no login check: allow only public reads unless enabled.
+
+    The UI uses /api/ui and /api/auth, which check the session themselves. Set
+    ALLOW_ADMIN_API=1 in .env to use the older routes during local development.
+    """
+    path = request.url.path.lower()
+    legacy = path.startswith("/api/") and not path.startswith(("/api/ui/", "/api/auth/"))
+    private = request.method not in ("GET", "HEAD", "OPTIONS") or path.startswith(("/api/users", "/api/attempts"))
+    if legacy and private and os.getenv("ALLOW_ADMIN_API") != "1":
+        return JSONResponse({"detail": "This route is disabled"}, status_code=403)
+    return await call_next(request)
 
 
 @app.get("/health")
