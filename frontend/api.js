@@ -92,14 +92,34 @@
     }));
   }
 
-  // Today's quiz (the page scores exactly 6 questions)
+  // Today's quiz: only questions from today's news, never the built-in sample ones
   async function loadDaily() {
-    const items = await get('/api/ui/questions?limit=6');
-    if (items.length < 6) return;
-    $$('#daily-quiz-form fieldset').forEach((field, i) => {
-      $('span[data-design-text-token="label-md"]', field).textContent = items[i].desk;
-      fillQuestion(field, items[i], 'q' + (i + 1));
-    });
+    const form = $('#daily-quiz-form');
+    const note = document.createElement('p');
+    note.textContent = "Checking today's quiz…";
+    form.before(note);
+    form.hidden = true;
+    let items;
+    try {
+      items = await get('/api/ui/questions?today=true&limit=500');
+    } catch (e) {
+      note.textContent = "Today's quiz could not be loaded. Please try again.";
+      return warn(e);
+    }
+    if (!items.length) {
+      note.textContent = 'No quiz is available today.';
+      return;
+    }
+    const template = $('fieldset', form);
+    const grid = template.parentNode;
+    grid.replaceChildren(...items.map((item, i) => {
+      const field = template.cloneNode(true);
+      $('span[data-design-text-token="label-md"]', field).textContent = item.desk;
+      fillQuestion(field, item, 'q' + (i + 1));
+      return field;
+    }));
+    note.remove();
+    form.hidden = false;
   }
 
   // Take a quiz

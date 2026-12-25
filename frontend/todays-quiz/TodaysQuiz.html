@@ -456,7 +456,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       event.preventDefault();
       let score = 0;
       let answered = 0;
-      for (let i = 1; i <= 6; i++) {
+      for (let i = 1; i <= document.querySelectorAll('#daily-quiz-form fieldset').length; i++) {
         const selected = document.querySelector('input[name="q' + i + '"]:checked');
         if (selected) {
           answered++;
@@ -470,7 +470,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       if (answered === 0) {
         summary.textContent = 'Select at least one answer to check your score.';
       } else {
-        summary.textContent = 'Score: ' + score + ' / 6 correct (' + answered + ' answered).';
+        summary.textContent = 'Score: ' + score + ' / ' + document.querySelectorAll('#daily-quiz-form fieldset:not([hidden])').length + ' correct (' + answered + ' answered).';
       }
     }
 

@@ -1,4 +1,6 @@
 """Read endpoints shaped for the static UI, plus the news assistant."""
+from datetime import datetime, timedelta, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
@@ -46,9 +48,14 @@ def _questions(cur, where="", params=(), limit=6) -> list[dict]:
 
 
 @router.get("/questions")
-def questions(limit: int = Query(6, ge=1, le=50)):
+def questions(limit: int = Query(6, ge=1, le=500), today: bool = False):
+    where, params = "", ()
+    if today:   # dates are stored in UTC; "today" means the day in Pakistan
+        now = datetime.now(timezone(timedelta(hours=5)))
+        where = " AND DATE(COALESCE(a.published_at, q.created_at) + INTERVAL 5 HOUR) = %s"
+        params = (now.date().isoformat(),)
     with db_session() as cur:
-        return _questions(cur, limit=limit)
+        return _questions(cur, where, params, limit)
 
 
 def _split(summary) -> dict:
@@ -129,7 +136,7 @@ def ask(body: Ask):
 
 
 class Attempt(BaseModel):
-    answers: list[Answer] = Field(min_length=1, max_length=50)
+    answers: list[Answer] = Field(min_length=1, max_length=500)
 
 
 @router.post("/attempts", status_code=201)
