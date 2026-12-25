@@ -1,9 +1,13 @@
 """Read endpoints shaped for the static UI, plus the news assistant."""
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
+from api.auth import current_user
+from api.controllers.progress import attempt_summary, user_progress
+from api.controllers.quizz_attempts import attempt_quiz
 from api.crud import fetch_all
 from api.deps import db_session
+from api.schemas import Answer
 
 router = APIRouter(prefix="/api/ui", tags=["ui"])
 
@@ -26,10 +30,11 @@ def _questions(cur, where="", params=(), limit=6) -> list[dict]:
     rows = fetch_all(cur, f"{QUESTION_SQL}{where} ORDER BY q.id DESC LIMIT %s", [*params, limit])
     result = []
     for row in rows:
-        options = fetch_all(cur, "SELECT text, is_correct FROM quiz_options "
+        options = fetch_all(cur, "SELECT id, text, is_correct FROM quiz_options "
                                  "WHERE quiz_id = %s ORDER BY label", (row["id"],))
         if options:
             result.append({
+                "quiz_id": row["id"], "option_ids": [o["id"] for o in options],
                 "q": row["question"], "desk": LABELS.get(row["slug"], row["slug"]),
                 "date": _day(row["published_at"]),
                 "options": [o["text"] for o in options],
@@ -80,3 +85,29 @@ def ask(body: Ask):
         _qa = QAPipeline()
     reply = _qa.ask(body.question)
     return {"answer": reply.answer, "sources": reply.sources}
+
+
+class Attempt(BaseModel):
+    answers: list[Answer] = Field(min_length=1, max_length=50)
+
+
+@router.post("/attempts", status_code=201)
+def save_attempt(body: Attempt, user_id: int = Depends(current_user)):
+    with db_session() as cur:
+        return attempt_quiz(cur, user_id, [a.model_dump() for a in body.answers])
+
+
+@router.get("/report")
+def report(user_id: int = Depends(current_user)):
+    with db_session() as cur:
+        data = user_progress(cur, user_id)
+        attempts = data["attempts"]
+        review = []
+        for attempt in reversed(attempts[-10:]):
+            details = attempt_summary(cur, attempt["attempt_id"], user_id)["details"]
+            review += [d for d in details if not d["is_correct"]]
+        data["review"] = review[:20]
+        data["reader_average"] = float(fetch_all(
+            cur, "SELECT COALESCE(AVG(score * 100 / total_questions), 0) AS v "
+                 "FROM quiz_attempts WHERE total_questions > 0")[0]["v"])
+    return data

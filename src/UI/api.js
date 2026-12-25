@@ -50,6 +50,8 @@
       input.name = name;
       input.value = i;
       input.checked = false;
+      input.dataset.option = item.option_ids[i];
+      field.dataset.quiz = item.quiz_id;
       delete input.dataset.correct;
       if (i === item.answer) input.dataset.correct = 'true';
       $('span', label).textContent = text;
@@ -86,6 +88,48 @@
       $(id).value = $(id).defaultValue = value || '';
     }
     applyQuizFilters();
+  }
+
+  // Save attempts so the Quiz report has data
+  const form = $('#daily-quiz-form') || $('#custom-quiz-form');
+  let lastSaved = '';
+  form?.addEventListener('submit', () => {
+    const daily = form.id === 'daily-quiz-form';
+    const answers = $$('fieldset[data-quiz]', form).filter((f) => !f.hidden).map((f) => {
+      const picked = $('input:checked', f);
+      return { quiz_id: Number(f.dataset.quiz), option_id: picked ? Number(picked.dataset.option) : null };
+    }).filter((a) => daily || a.option_id);
+    const key = JSON.stringify(answers);
+    if (!answers.some((a) => a.option_id) || key === lastSaved) return;
+    lastSaved = key;
+    get('/api/ui/attempts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answers }) })
+      .catch((e) => { lastSaved = ''; console.warn('Attempt not saved:', e); });
+  });
+
+  // Quick quiz popup: save the score and handle articles that have no questions yet
+  const popup = $('#quiz-modal');
+  if (popup) {
+    const open = window.openQuizModal;
+    let saved = '';
+    window.openQuizModal = (id) => {
+      open(id);
+      saved = '';
+      const empty = !ARTICLE_DATA[id]?.quiz.length;
+      $('button[type="submit"]', popup).disabled = empty;
+      if (empty) $('#quiz-modal-questions').textContent = 'No quiz is available for this article yet.';
+    };
+    $('form', popup).addEventListener('submit', () => {
+      const quiz = ARTICLE_DATA[activeArticleId]?.quiz || [];
+      const answers = quiz.map((q, i) => {
+        const picked = $(`input[name="mq${i}"]:checked`, popup);
+        return q.quiz_id && picked ? { quiz_id: q.quiz_id, option_id: q.option_ids[Number(picked.value)] } : null;
+      });
+      const key = JSON.stringify(answers);
+      if (!answers.length || answers.includes(null) || key === saved) return;
+      saved = key;
+      get('/api/ui/attempts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answers }) })
+        .catch((e) => { saved = ''; console.warn('Attempt not saved:', e); });
+    });
   }
 
   // News assistant
