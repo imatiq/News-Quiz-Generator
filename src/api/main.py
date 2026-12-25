@@ -87,6 +87,15 @@ async def lock_admin_api(request, call_next):
     return await call_next(request)
 
 
+@app.middleware("http")
+async def revalidate_ui(request, call_next):
+    """Make the browser check for new UI files instead of using an old cached copy."""
+    response = await call_next(request)
+    if request.url.path.startswith("/src/UI/"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}

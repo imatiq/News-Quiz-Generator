@@ -40,8 +40,41 @@
     if (search) applyFilters();
   }
 
+  // After "Check answers": the correct answer, the source fact and the explanation
+  const RED = '#e5484d', GREEN = '#16a34a';
+  const paint = (el, color) => {
+    el.style.setProperty('color', color, 'important');
+    el.style.fontWeight = color ? '600' : '';
+    const input = $('input', el);
+    if (input) input.style.accentColor = color;
+  };
+  const clearMarks = (root) => {
+    $$('label', root).forEach((label) => paint(label, ''));
+    $$('.quiz-answer', root).forEach((e) => e.remove());
+  };
+
+  function reveal(field, correct, picked, item) {
+    clearMarks(field);
+    // correct answer in green, a wrong choice in red
+    for (const label of $$('label', field)) {
+      const text = $('span', label).textContent.trim();
+      if (text === correct.trim()) paint(label, GREEN);
+      else if (text === picked.trim()) paint(label, RED);
+    }
+    const box = document.createElement('div');
+    box.className = 'quiz-answer font-body text-body-md text-light-on-surface dark:text-dark-on-surface flex flex-col gap-gutter-sm';
+    const lines = [(picked === correct ? '✓ Correct. ' : '✗ Wrong. ') + 'Correct answer: ' + correct];
+    if (item.fact) lines.push('Fact: ' + item.fact);
+    if (item.explanation && item.explanation !== item.fact) lines.push('Why: ' + item.explanation);
+    box.append(...lines.map((text) => Object.assign(document.createElement('p'), { textContent: text })));
+    paint(box.firstChild, picked === correct ? GREEN : RED);
+    field.append(box);
+  }
+
   function fillQuestion(field, item, name) {
     $('legend', field).textContent = item.q;
+    field.info = item;
+    clearMarks(field);
     const box = $('label', field).parentNode;
     const template = $('label', box);
     box.replaceChildren(...item.options.map((text, i) => {
@@ -90,6 +123,22 @@
     applyQuizFilters();
   }
 
+  // Daily quiz and Take a quiz: show answers under each question
+  const pageForm = $('#daily-quiz-form') || $('#custom-quiz-form');
+  pageForm?.addEventListener('submit', () => {
+    const fields = $$('fieldset', pageForm).filter((f) => !f.hidden);
+    // the daily quiz is only marked once every question is answered
+    if (pageForm.id === 'daily-quiz-form' && !fields.every((f) => $('input:checked', f))) return;
+    for (const field of fields) {
+      const picked = $('input:checked', field);
+      const right = $('input[data-correct="true"]', field);
+      if (!picked || !right) continue;
+      const text = (input) => $('span', input.closest('label')).textContent.trim();
+      reveal(field, text(right), text(picked), field.info || {});
+    }
+  });
+  pageForm?.addEventListener('reset', () => clearMarks(pageForm));
+
   // Save attempts so the Quiz report has data
   const form = $('#daily-quiz-form') || $('#custom-quiz-form');
   let lastSaved = '';
@@ -120,6 +169,11 @@
     };
     $('form', popup).addEventListener('submit', () => {
       const quiz = ARTICLE_DATA[activeArticleId]?.quiz || [];
+      const fields = $$('#quiz-modal-questions fieldset');
+      if (fields.length && fields.every((f) => $('input:checked', f))) {
+        fields.forEach((field, i) => reveal(field, quiz[i].options[quiz[i].answer],
+          quiz[i].options[Number($('input:checked', field).value)], quiz[i]));
+      }
       const answers = quiz.map((q, i) => {
         const picked = $(`input[name="mq${i}"]:checked`, popup);
         return q.quiz_id && picked ? { quiz_id: q.quiz_id, option_id: q.option_ids[Number(picked.value)] } : null;
