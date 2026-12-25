@@ -2,7 +2,7 @@
 
 Turns fresh Pakistani news articles into **facts and multiple-choice quizzes**, and lets you **ask questions about the news**
 with source links. It scrapes the latest articles, classifies and verifies them, generates quizzes with Gemini, and
-embeds the articles so a question-answering pipeline can search them.
+embeds the articles so a question-answering pipeline can search them. A web app shows the news, quizzes, a quiz report and a news assistant.
 Built for students preparing for competitive exams and readers who want to stay informed.
 
 Repo: https://github.com/imatiq/News-Quiz-Generator
@@ -12,7 +12,7 @@ Repo: https://github.com/imatiq/News-Quiz-Generator
 ## Pipeline
 
 ```
-scrape -> classify -> verify -> generate quizzes -> embed articles -> (APIs, later)
+scrape -> classify -> verify -> generate quizzes -> embed articles -> (web app + API)
   |          |          |             |                  |
   +----------+----------+-------------+                  v
           MySQL (content + progress)                Chroma vector DB
@@ -28,7 +28,7 @@ scrape -> classify -> verify -> generate quizzes -> embed articles -> (APIs, lat
 | 3 | **verify** | Is it real, usable news? Is the category right? Uses calibrated probabilities (news P >= 0.70, category confidence >= 0.50) | Gemini Decisions API | `articles` + `pipeline_articles` |
 | 4 | **quiz** | Facts and MCQs from each verified article; illogical MCQs are dropped | Gemini | `facts`, `quizzes`, `quiz_options` |
 | 5 | **embed** | Chunks each verified article, embeds the chunks, stores them with title, URL, date, category | Gemini Embedding + ChromaDB | Chroma folder (`CHROMA_PATH`) |
-| 6 | **QA** | Answers questions from the embedded articles, with `Source: URL (date)` | Gemini + Ollama + cross-encoder | interactive CLI |
+| 6 | **QA** | Answers questions from the embedded articles, with `Source: URL (date)` | Gemini + Ollama + cross-encoder | web app and CLI |
 
 Ads, sports, lifestyle, boilerplate and articles outside the three categories are skipped.
 
@@ -57,42 +57,58 @@ News-Quiz-Generator/
 
 ## Setup
 
-Requirements: Python 3.10, [uv](https://docs.astral.sh/uv/), [Ollama](https://ollama.com/).
+Requirements: Python 3.10, [uv](https://docs.astral.sh/uv/), MySQL, [Ollama](https://ollama.com/) and a Gemini API key.
 
 ```bash
 git clone https://github.com/imatiq/News-Quiz-Generator.git
 cd News-Quiz-Generator
 uv sync
-ollama pull llama3        # classifier
-ollama pull llama3.2:3b   # local chat (QA pipeline), small and fast on CPU
+source .venv/bin/activate     # the commands below expect the virtual environment
+ollama pull llama3            # classifier
+ollama pull llama3.2:3b       # local chat (QA pipeline), small and fast on CPU
+cp .env.example .env          # then fill in your values
 ```
 
-Create `.env` in the project root:
+In `.env`, set `CHROMA_PATH` to a full folder path (the pipeline and the web app must use the same one), and set
+`SECRET_KEY` to a long random value:
 
-```env
-# --- Gemini ---
-GEMINI_API_KEY=your-key
-GEMINI_MODELS=gemini-3.5-flash-lite,gemini-3.1-flash-lite     # tried in this order
-GEMINI_EMBED_MODELS=gemini-embedding-001,gemini-embedding-2
-GEMINI_EMBED_DIM=768
-GEMINI_DECISION_MODEL=gemini-decision-1
-
-# --- Vector database (folder that holds chroma.sqlite3) ---
-CHROMA_PATH=/full/path/to/News-Quiz-Generator/src/news_quiz_app/embeddings/data/chroma
-
-# --- Ollama ---
-OLLAMA_CLASSIFIER_MODEL=llama3
-OLLAMA_QA_MODEL=llama3.2:3b
-
-# --- MySQL (pipeline and API) ---
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=...
-DB_PASSWORD=...
-DB_NAME=mydb
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Only put model names in `GEMINI_MODELS` that exist for your key (`python scripts/list_models.py`). Unknown names return `404` and are skipped.
+Only put model names in `GEMINI_MODELS` that exist for your key (`python scripts/list_models.py`).
+
+### Database
+
+New database:
+
+```bash
+mysql -u <user> -p -e "CREATE DATABASE Quizzes CHARACTER SET utf8mb4"
+mysql -u <user> -p Quizzes < database/schema.sql
+mysql -u <user> -p Quizzes < database/pipeline_tracking.sql
+mysql -u <user> -p Quizzes < database/seed.sql
+```
+
+Existing database: take a backup, then run the migration (it does not delete data):
+
+```bash
+mysqldump -u <user> -p Quizzes > ~/db_backup.sql
+python scripts/migrate_db.py
+```
+
+---
+
+## Quick start
+
+```bash
+# 1. get today's news and make quizzes
+cd src && python -m news_quiz_app.main && cd ..
+
+# 2. start the web app
+uvicorn news_quiz_app.api.main:app --app-dir src --reload
+```
+
+Open `http://127.0.0.1:8000/`.
 
 ---
 
@@ -144,16 +160,11 @@ does not block the others.
 | `pipeline_articles` | Every scraped article, its classifier and verifier category |
 | `article_stages` | Status of each article per step: `done`, `skipped` or `failed` (retried up to 3 runs) |
 
-New database: run `schema.sql`, `pipeline_tracking.sql`, then `seed.sql`. Existing database: take a backup, then run `python scripts/migrate_db.py`.
-
-```bash
-mysql -u <user> -p <your_db> < database/schema.sql
-mysql -u <user> -p <your_db> < database/pipeline_tracking.sql
-mysql -u <user> -p <your_db> < database/seed.sql
-python scripts/import_file_progress.py   # only when upgrading from the file-based version
-```
+Pending articles are processed **oldest first**, so after a few missed days the backlog is finished before today's news.
 
 To retry articles that failed 3 times: `DELETE FROM article_stages WHERE status='failed';`
+
+If you are upgrading from the old file-based version, import your progress once: `python scripts/import_file_progress.py`.
 
 ### Run a single step directly
 
@@ -222,14 +233,41 @@ Schema: `database/schema.sql`. Seed categories: `database/seed.sql`.
 
 ---
 
-## API (FastAPI)
+## Web app
 
 ```bash
 uvicorn news_quiz_app.api.main:app --app-dir src --reload
 ```
 
-Web app: `http://127.0.0.1:8000/`, API docs: `/docs`. The older CRUD routes are read-only unless `ALLOW_ADMIN_API=1`
-(local development only: they have no login check). Set `SECRET_KEY` in `.env` so sessions survive restarts.
+| Page | What it does |
+|---|---|
+| Home / Latest | News articles with summaries and a quick quiz |
+| Today's quiz | All questions from articles published today (Pakistan time), or "No quiz is available today." |
+| Take a quiz | Practice with the latest 50 questions, with filters |
+| Quiz report | Scores and wrong or skipped answers of the logged-in user |
+| News Assistant | Questions about the news, answered with sources |
+| Profile | Account details and saved articles |
+
+---
+
+## API (FastAPI)
+
+Interactive docs: `http://127.0.0.1:8000/docs`
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/auth/register`, `/login`, `/logout` | Accounts (signed cookie session) |
+| `GET`, `PATCH /api/auth/me` | Profile |
+| `POST`, `DELETE /api/auth/bookmarks/{article_id}` | Save or remove an article |
+| `GET /api/ui/articles` | Articles for the web pages |
+| `GET /api/ui/questions?today=true&limit=500` | Today's questions |
+| `POST /api/ui/articles/{id}/summary` | Article summary (generated once, then stored) |
+| `POST /api/ui/ask` | News assistant |
+| `POST /api/ui/attempts`, `GET /api/ui/report` | Save a quiz attempt, read the report (login required) |
+| `GET /health`, `/health/db` | Health checks |
+
+The `/api/categories`, `/articles`, `/facts`, `/quizzes`, `/users`, `/attempts` routes are admin CRUD routes. Writing through them
+(and reading users or attempts) is blocked unless `ALLOW_ADMIN_API=1`. They have **no login check**, so enable this only for local development.
 
 ---
 
@@ -249,7 +287,7 @@ Rate limits apply per **project**, not per API key. Check yours at `aistudio.goo
 | `429` | Rate limit: wait 30 s and retry; if it keeps failing the model is skipped for the run |
 | `404` | Model name does not exist for your key: skipped (fix `GEMINI_MODELS`) |
 | `400 / 401 / 403` | Bad request or key |
-| Quota finished | The run stops without saving the last ID, so the next run resumes from the same article |
+| Quota finished | Unfinished articles stay pending and continue on the next run |
 
 Per-minute limits (RPM, TPM) reset on a rolling 60 seconds. The daily limit (RPD) resets at midnight Pacific time (about 1 PM in Pakistan).
 
@@ -259,12 +297,22 @@ Per-minute limits (RPM, TPM) reset on a rolling 60 seconds. The daily limit (RPD
 
 | Problem | Cause and fix |
 |---|---|
-| `AttributeError: 'str' object has no attribute 'timestamp'` while embedding | The article date was passed as text. `to_article` must parse `publish_date` with `datetime.fromisoformat` |
-| `No module named 'config'` in the QA CLI | `VectorStore()` was created without a path. Set `CHROMA_PATH` in `.env` |
+| "No quiz is available today." | No quiz exists yet for today's articles. Run `cd src && python -m news_quiz_app.main` and wait for the quiz step |
+| Page looks old after an update | Browser cache: press `Ctrl+Shift+R` |
+| Summary or News Assistant unavailable | Check `GEMINI_API_KEY`, `CHROMA_PATH` and that Ollama is running; see the uvicorn terminal |
 | Answers show `Source: tribune.com.pk` instead of a full URL | Old embeddings. Run `DELETE FROM article_stages WHERE stage='embed';`, delete the Chroma folder and run the embed step again |
 | `404` from Gemini | Wrong model name. Run `python scripts/list_models.py` and fix `GEMINI_MODELS` |
 | Local LLM is slow | Ollama runs on CPU (no NVIDIA GPU). Use `llama3.2:3b` or `llama3.2:1b` |
 | `Warning: unauthenticated requests to the HF Hub` | Harmless. Set `HF_HUB_OFFLINE=1` after the first download |
+
+---
+
+## Tests
+
+```bash
+uv run pytest
+uv run ruff check src tests
+```
 
 ---
 
