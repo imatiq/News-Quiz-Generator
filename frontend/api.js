@@ -262,4 +262,21 @@
   if ($('#front-page') || $('#results-grid')) loadArticles().catch(warn);
   if ($('#daily-quiz-form')) loadDaily().catch(warn);
   if ($('#quiz-questions-grid')) loadCustom().catch(warn);
+
+  // Home: today's quiz box shows the real question count; scores only when logged in
+  function loadHomeQuiz() {
+    const count = $('#home-quiz-count'), scores = $('#home-quiz-scores'), title = $('#todays-quiz-section h2');
+    get('/api/ui/questions?today=true&limit=500').then((items) => {
+      if (items.length) count.textContent = `${items.length} question${items.length === 1 ? '' : 's'} from today's paper.`;
+      else { count.textContent = 'No quiz is available today.'; title.textContent = "Today's quiz isn't ready yet"; }
+    }).catch((e) => { warn(e); count.textContent = "Today's quiz could not be loaded."; });
+    get('/api/ui/report').then((r) => {         // numbers come straight from the database
+      const { attempts, average } = r.overall;
+      scores.textContent = attempts
+        ? `Your scores: ${attempts} attempt${attempts === 1 ? '' : 's'}, ${Math.round(average)}% average`
+        : 'Your scores: no attempts yet.';
+      scores.hidden = false;
+    }).catch(() => {});                          // not logged in: show nothing
+  }
+  if ($('#todays-quiz-section')) loadHomeQuiz();
 })();
