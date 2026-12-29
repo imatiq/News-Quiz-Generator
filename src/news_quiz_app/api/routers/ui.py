@@ -96,12 +96,22 @@ def summary(article_id: int):
 
 
 @router.get("/articles")
-def articles(limit: int = Query(6, ge=1, le=50)):
+def articles(limit: int = Query(6, ge=1, le=50), offset: int = Query(0, ge=0),
+             category: str | None = None, exclude: int | None = None):
+    """Newest first. Optional: one category (slug), skip an article id, page with offset."""
+    where, params = [], []
+    if category:
+        if category not in LABELS:
+            raise HTTPException(400, "Unknown category")
+        where.append("c.slug = %s"); params.append(category)
+    if exclude is not None:
+        where.append("a.id <> %s"); params.append(exclude)
+    clause = (" WHERE " + " AND ".join(where)) if where else ""
     with db_session() as cur:
         rows = fetch_all(
             cur, "SELECT a.id, a.title, a.content, a.summary, a.published_at, c.slug FROM articles a "
-                 "JOIN categories c ON c.id = a.category_id "
-                 "ORDER BY a.published_at DESC, a.id DESC LIMIT %s", (limit,))
+                 "JOIN categories c ON c.id = a.category_id" + clause +
+                 " ORDER BY a.published_at DESC, a.id DESC LIMIT %s OFFSET %s", (*params, limit, offset))
         result = []
         for row in rows:
             paragraphs = [p.strip() for p in row["content"].split("\n") if p.strip()]

@@ -8,9 +8,105 @@
   const warn = (e) => console.warn('Backend unavailable, showing sample content:', e);
 
   // Home and search pages
+  // Home page: lead story, then one section per category with a "See more" button
+  const SECTIONS = [
+    { slug: 'current-affairs-pk', title: 'Current Affairs', first: 7 },
+    { slug: 'political', title: 'Political Affairs', first: 6 },
+    { slug: 'international', title: 'International Affairs', first: 6 },
+  ];
+  const MORE = 6;                                  // articles added by each "See more" click
+  const CARD = 'border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md flex flex-col justify-between gap-gutter-md';
+  const LINK = 'font-label text-label-md text-light-primary dark:text-dark-primary hover:underline';
+  const SEE_MORE = 'inline-flex items-center justify-center border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container disabled:opacity-60 px-gutter-lg py-gutter-sm rounded-md font-label text-label-lg transition-colors duration-state-change';
+
+  function wire(card, a) {                         // register the article and connect Read / Summarise / Quiz me
+    const key = 'a' + a.id;
+    ARTICLE_DATA[key] = { ...a, source: 'Express Tribune · ' + nice(a.date) };
+    const actions = [openArticleModal, openSummaryModal, openQuizModal];
+    $$('button', card).forEach((button, n) => {
+      button.removeAttribute('onclick');
+      button.onclick = () => actions[n](key);
+      if (n === 2) button.disabled = !a.quiz.length;
+    });
+  }
+
+  function makeCard(a) {
+    const card = document.createElement('article');
+    card.className = CARD;
+    card.innerHTML = `<div class="flex flex-col gap-gutter-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary dark:text-dark-primary"></span>
+        <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface text-balance"></h3>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></p>
+      </div>
+      <div class="flex items-center gap-gutter-md">
+        <button type="button" class="${LINK}">Read</button>
+        <button type="button" class="${LINK}">Summarise</button>
+        <button type="button" class="${LINK}">Quiz me</button>
+      </div>`;
+    $('span', card).textContent = a.desk;
+    $('h3', card).textContent = a.title;
+    $('p', card).textContent = 'Express Tribune, ' + nice(a.date);
+    wire(card, a);
+    return card;
+  }
+
+  function buildSection(sec, leadId) {
+    const section = document.createElement('section');
+    section.setAttribute('aria-labelledby', 'sec-' + sec.slug);
+    section.className = 'flex flex-col gap-gutter-lg';
+    section.innerHTML = `<h2 id="sec-${sec.slug}" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs"></h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-xl"></div>
+      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" hidden></p>
+      <div class="flex justify-center"><button type="button" class="${SEE_MORE}" hidden>See more</button></div>`;
+    $('h2', section).textContent = sec.title;
+    const grid = $('div', section), note = $('p', section), button = $('button', section);
+    let offset = 0;
+
+    async function load() {
+      const size = offset ? MORE : sec.first;
+      button.disabled = true; button.textContent = 'Loading…';
+      try {
+        // ask for one extra article: if it comes back, there is more to show
+        const items = await get(`/api/ui/articles?category=${sec.slug}&limit=${size + 1}&offset=${offset}` +
+                                (leadId ? `&exclude=${leadId}` : ''));
+        const shown = items.slice(0, size);
+        shown.forEach((a) => grid.append(makeCard(a)));
+        offset += shown.length;
+        note.hidden = offset > 0;
+        if (!offset) note.textContent = 'No articles in this section yet.';
+        button.hidden = items.length <= size;
+        button.textContent = 'See more';
+      } catch (e) {
+        warn(e);
+        button.hidden = !offset;
+        button.textContent = offset ? 'Could not load more. Try again' : 'See more';
+        note.hidden = !!offset; note.textContent = offset ? '' : 'Articles could not be loaded.';
+      } finally { button.disabled = false; }
+    }
+    button.onclick = load;
+    return { section, load };
+  }
+
+  async function loadHome() {
+    const lead = (await get('/api/ui/articles?limit=1'))[0];
+    Object.keys(ARTICLE_DATA).forEach((key) => delete ARTICLE_DATA[key]);
+    if (lead) {                                    // the big story at the top
+      const card = $('#front-page article');
+      $('h2', card).textContent = lead.title;
+      $('span[data-design-text-token="label-md"]', card).textContent = lead.desk;
+      $('p', card).textContent = 'Express Tribune, ' + nice(lead.date);
+      wire(card, lead);
+    }
+    const box = $('#category-sections');
+    const built = SECTIONS.map((sec) => buildSection(sec, lead && lead.id));
+    box.replaceChildren(...built.map((b) => b.section));
+    await Promise.all(built.map((b) => b.load()));
+  }
+
   async function loadArticles() {
     const search = !!$('#results-grid');
-    const items = await get('/api/ui/articles?limit=' + (search ? 50 : 6));
+    if (!search) return loadHome();
+    const items = await get('/api/ui/articles?limit=50');
     if (!items.length) return;
     const cards = $$(search ? '#results-grid article' : '#front-page article');
     const template = cards[cards.length - 1];
