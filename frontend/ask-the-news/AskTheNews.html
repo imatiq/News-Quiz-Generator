@@ -166,6 +166,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     })();
   </script>
   <script src="../masthead-date.js" defer></script>
+  <link rel="stylesheet" href="../polish.css?v=1">
 </head>
 <body class="min-h-[1024px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
   <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
@@ -238,13 +239,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </form>
 
         <div class="flex flex-wrap items-center gap-gutter-lg">
-          <button type="button" onclick="loadPrompt(&#39;Latest news&#39;, &#39;The IMF disbursed $1.2 billion to the State Bank of Pakistan following the board review, while the KSE-100 index eased by 847 points on Wednesday.&#39;, &#39;Source 2, 16 December 2026&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
+          <button type="button" onclick='loadPrompt("Latest news", "The IMF disbursed $1.2 billion to the State Bank of Pakistan following the board review, while the KSE-100 index eased by 847 points on Wednesday.", "Source 2, 16 December 2026")' class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
             <span data-design-text-token="label-md">Latest news</span>
           </button>
-          <button type="button" onclick="loadPrompt(&#39;Summarise this week&#39;, &#39;This week featured the $1.2 billion IMF tranche arrival, Supreme Court JCP recusal filings, and diplomatic talks with Moscow and Jakarta on regional defense.&#39;, &#39;Source 4, 17 December 2026&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
+          <button type="button" onclick='loadPrompt("Summarise this week", "This week featured the $1.2 billion IMF tranche arrival, Supreme Court JCP recusal filings, and diplomatic talks with Moscow and Jakarta on regional defense.", "Source 4, 17 December 2026")' class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
             <span data-design-text-token="label-md">Summarise this week</span>
           </button>
-          <button type="button" onclick="loadPrompt(&#39;Political affairs&#39;, &#39;Petitioners requested recusal of Judicial Commission of Pakistan lawyers in pending constitutional bench cases, while federal committees reviewed ministry devolution.&#39;, &#39;Source 3, 16 December 2026&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
+          <button type="button" onclick='loadPrompt("Political affairs", "Petitioners requested recusal of Judicial Commission of Pakistan lawyers in pending constitutional bench cases, while federal committees reviewed ministry devolution.", "Source 3, 16 December 2026")' class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
             <span data-design-text-token="label-md">Political affairs</span>
           </button>
         </div>

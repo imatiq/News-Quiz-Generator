@@ -1,0 +1,140 @@
+/* NewsPrep visual polish.
+   Colours, depth and motion only: no widths, heights, margins, padding, gaps or positions are
+   changed, so every page keeps its layout. Remove the <link> to this file to go back. */
+
+:root {
+  --np-p: #500088;  --np-pc: #6B21A8;  --np-s: #9B4500;
+  --np-tint: rgba(80, 0, 136, .06);   --np-glow: rgba(80, 0, 136, .16);
+  --np-shadow: 0 18px 40px -22px rgba(80, 0, 136, .45);
+}
+html.dark {
+  --np-p: #DFB7FF;  --np-pc: #6B21A8;  --np-s: #FFB68E;
+  --np-tint: rgba(223, 183, 255, .08); --np-glow: rgba(223, 183, 255, .22);
+  --np-shadow: 0 18px 40px -22px rgba(0, 0, 0, .8);
+}
+
+/* ---- page-wide ------------------------------------------------------------------------ */
+html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+::selection { background: rgba(107, 33, 168, .22); }
+html.dark ::selection { background: rgba(223, 183, 255, .3); }
+* { scrollbar-width: thin; scrollbar-color: #CFC2D4 transparent; }
+html.dark * { scrollbar-color: #4C4452 transparent; }
+:focus-visible { outline: 2px solid var(--np-p); outline-offset: 2px; border-radius: 2px; }
+
+/* soft colour wash behind the masthead (drawn on top at ~6% so it never hides content) */
+body { position: relative; }
+body::after {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 520px; pointer-events: none; z-index: 1;
+  background: radial-gradient(900px 340px at 50% -60px, rgba(107, 33, 168, .10), transparent 72%),
+              radial-gradient(520px 260px at 88% 40px, rgba(253, 138, 66, .07), transparent 70%);
+}
+html.dark body::after {
+  background: radial-gradient(900px 340px at 50% -60px, rgba(223, 183, 255, .10), transparent 72%),
+              radial-gradient(520px 260px at 88% 40px, rgba(255, 182, 142, .07), transparent 70%);
+}
+
+/* ---- masthead & navigation -------------------------------------------------------------- */
+html body header h1[data-design-text-token="display-lg"] {
+  background-image: linear-gradient(120deg, #3b0066 0%, #6B21A8 52%, #9B4500 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+}
+html.dark body header h1[data-design-text-token="display-lg"] {
+  background-image: linear-gradient(120deg, #DFB7FF 0%, #C792F5 55%, #FFB68E 100%);
+}
+html body header nav[aria-label] { border-color: rgba(80, 0, 136, .55); }
+html.dark body header nav[aria-label] { border-color: rgba(223, 183, 255, .45); }
+html body header nav[aria-label] a[href] {
+  background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat;
+  background-position: 0 100%; background-size: 0 2px; transition: background-size .25s ease, color .15s ease;
+}
+html body header nav[aria-label] a[href]:hover { background-size: 100% 2px; }
+
+/* ---- article cards ---------------------------------------------------------------------- */
+html body main article[class*="border-t"] {
+  transition: transform .2s cubic-bezier(.2, 0, 0, 1), box-shadow .2s ease, border-color .2s ease;
+}
+html body main article[class*="border-t"]:hover { transform: translateY(-2px); box-shadow: inset 0 2px 0 var(--np-p); }
+html body main article[class*="border-t"] h2,
+html body main article[class*="border-t"] h3 { transition: color .2s ease; }
+html body main article[class*="border-t"]:hover h2,
+html body main article[class*="border-t"]:hover h3 { color: var(--np-p); }
+html body main article div > span[data-design-text-token="label-md"]:first-child {
+  text-transform: uppercase; letter-spacing: .08em; font-weight: 600;
+}
+
+/* short purple accent on the rule under each section heading */
+html body #category-sections h2 {
+  background-image: linear-gradient(90deg, var(--np-p) 0, var(--np-p) 72px, transparent 72px);
+  background-size: 100% 2px; background-position: 0 100%; background-repeat: no-repeat;
+}
+html body main article button[type="button"] { transition: color .15s ease, text-decoration-color .15s ease; text-underline-offset: 3px; }
+html body main article button[type="button"]:hover { text-decoration-thickness: 2px; }
+
+/* ---- Today's quiz box on the home page --------------------------------------------------- */
+html body #todays-quiz-section {
+  background-image: linear-gradient(165deg, rgba(107, 33, 168, .12), transparent 62%);
+  box-shadow: var(--np-shadow); border-radius: 0 0 10px 10px;
+}
+html.dark body #todays-quiz-section { background-image: linear-gradient(165deg, rgba(223, 183, 255, .10), transparent 62%); }
+
+/* ---- buttons ---------------------------------------------------------------------------- */
+html body [data-component-id="button-primary"] {
+  background-image: linear-gradient(135deg, #6B21A8, #500088);
+  box-shadow: 0 8px 18px -8px rgba(80, 0, 136, .65), inset 0 1px 0 rgba(255, 255, 255, .18);
+  transition: transform .18s cubic-bezier(.2, 0, 0, 1), box-shadow .18s ease, background-image .18s ease;
+}
+html body [data-component-id="button-primary"]:hover:not([disabled]) {
+  background-image: linear-gradient(135deg, #7E2FB8, #5F0AA3);
+  transform: translateY(-1px); box-shadow: 0 12px 22px -8px rgba(80, 0, 136, .7), inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+html body [data-component-id="button-primary"]:active:not([disabled]) { transform: translateY(0); box-shadow: 0 4px 10px -6px rgba(80, 0, 136, .7); }
+html.dark body [data-component-id="button-primary"] {
+  background-image: linear-gradient(135deg, #E7C8FF, #DFB7FF);
+  box-shadow: 0 8px 18px -8px rgba(223, 183, 255, .45), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+html.dark body [data-component-id="button-primary"]:hover:not([disabled]) {
+  background-image: linear-gradient(135deg, #F0DBFF, #E7C8FF);
+  box-shadow: 0 12px 22px -8px rgba(223, 183, 255, .55), inset 0 1px 0 rgba(255, 255, 255, .4);
+}
+
+/* ---- form controls ---------------------------------------------------------------------- */
+html body :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea) { transition: border-color .15s ease, box-shadow .15s ease; }
+html body :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea):focus {
+  border-color: var(--np-p) !important; box-shadow: 0 0 0 3px var(--np-glow) !important; outline: none;
+}
+html body main label:has(input[type="radio"]) { transition: background-color .15s ease, box-shadow .15s ease; }
+html body main label:has(input[type="radio"]):hover { background-color: var(--np-tint); }
+html body main label:has(input[type="radio"]:checked) { background-color: var(--np-tint); box-shadow: inset 3px 0 0 var(--np-p); }
+
+/* ---- modals ----------------------------------------------------------------------------- */
+html body [role="dialog"]:not([hidden]) { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: np-fade .2s ease both; }
+html body [role="dialog"]:not([hidden]) > * { animation: np-pop .24s cubic-bezier(.2, 0, 0, 1) both; box-shadow: 0 30px 70px -28px rgba(31, 26, 34, .6); }
+
+/* ---- footer ----------------------------------------------------------------------------- */
+html body footer {
+  background-image: linear-gradient(90deg, #6B21A8, #FD8A42), linear-gradient(180deg, #33233f, #1d1622);
+  background-size: 100% 3px, 100% 100%; background-repeat: no-repeat;
+}
+html body footer a[href] { transition: color .15s ease; }
+html body footer a[href]:hover { color: #FFB68E; }
+
+/* ---- report page ------------------------------------------------------------------------ */
+html body main [class*="bg-light-primary"][style*="width"],
+html body main [class*="bg-dark-primary"][style*="width"] {
+  background-image: linear-gradient(90deg, #6B21A8, #500088); box-shadow: 0 2px 8px -2px rgba(80, 0, 136, .5);
+}
+html.dark body main [class*="bg-dark-primary"][style*="width"] { background-image: linear-gradient(90deg, #E7C8FF, #DFB7FF); box-shadow: 0 2px 8px -2px rgba(223, 183, 255, .45); }
+html body .spark-line { stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 4px 5px rgba(80, 0, 136, .3)); }
+html.dark body .spark-line { filter: drop-shadow(0 4px 6px rgba(223, 183, 255, .3)); }
+html body aside[class*="lg:col-span"] > div:first-child { box-shadow: var(--np-shadow); }
+
+/* ---- gentle entrance --------------------------------------------------------------------- */
+@keyframes np-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes np-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes np-pop  { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+html body main > *, html body #category-sections > section { animation: np-rise .45s cubic-bezier(.2, 0, 0, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  html, html * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

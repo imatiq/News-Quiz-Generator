@@ -180,6 +180,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     })();
   </script>
   <script src="../masthead-date.js" defer></script>
+  <link rel="stylesheet" href="../polish.css?v=1">
 </head>
 <body class="min-h-[1024px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
   <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
@@ -242,13 +243,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             Express Tribune, 16 December 2026
           </p>
           <div class="flex flex-wrap items-center gap-gutter-lg pt-gutter-xs">
-            <button type="button" onclick="openArticleModal(&#39;a1&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
+            <button type="button" onclick="openArticleModal('a1')" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
               <span data-design-text-token="label-md">Read story</span>
             </button>
-            <button type="button" onclick="openSummaryModal(&#39;a1&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
+            <button type="button" onclick="openSummaryModal('a1')" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
               <span data-design-text-token="label-md">Summarise</span>
             </button>
-            <button type="button" onclick="openQuizModal(&#39;a1&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
+            <button type="button" onclick="openQuizModal('a1')" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
               <span data-design-text-token="label-md">Quiz me</span>
             </button>
           </div>
@@ -319,8 +320,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-light-inverse-on-surface dark:text-dark-on-surface font-semibold">Account</h3>
             <ul class="flex flex-col gap-gutter-xs font-body text-body-md text-light-inverse-on-surface/80 dark:text-dark-on-surface-variant">
               <li id="footer-profile-item"><a href="../user-profile-bookmarks/UserProfileRedesign.html" onclick="return handleProfileNav(event)" class="hover:underline">Profile</a></li>
-              <li><button type="button" onclick="openAuthModal(&#39;login&#39;)" class="hover:underline text-left">Log in</button></li>
-              <li><button type="button" onclick="openAuthModal(&#39;signup&#39;)" class="hover:underline text-left">Create an account</button></li>
+              <li><button type="button" onclick="openAuthModal('login')" class="hover:underline text-left">Log in</button></li>
+              <li><button type="button" onclick="openAuthModal('signup')" class="hover:underline text-left">Create an account</button></li>
               
             </ul>
           </div>
